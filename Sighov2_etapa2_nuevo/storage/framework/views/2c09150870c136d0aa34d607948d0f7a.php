@@ -1,0 +1,2 @@
+<span><?php echo $noDataLabel; ?></span>
+<?php /**PATH C:\Users\TIC-HP\SSU\Sighov2_etapa2_nuevo\vendor\power-components\livewire-powergrid\src\Providers/../../resources/views/components/table/no-data-label.blade.php ENDPATH**/ ?>
