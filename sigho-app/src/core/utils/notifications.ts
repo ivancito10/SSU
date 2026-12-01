@@ -4,6 +4,9 @@ import { Platform } from 'react-native';
 // Evitamos cargar expo-notifications en Web porque genera advertencias en consola
 const Notifications = Platform.OS !== 'web' ? require('expo-notifications') : null;
 
+export const CANAL_NOTIFICACIONES_SOPORTE = 'alertas_soporte_v2';
+export const SONIDO_NOTIFICACIONES_SOPORTE = 'soporte.mp3';
+
 // Esto le dice a la app qué hacer si recibe una notificación MIENTRAS el usuario la está usando (solo móvil)
 if (Platform.OS !== 'web' && Notifications) {
     Notifications.setNotificationHandler({
@@ -29,12 +32,20 @@ export async function registrarParaNotificacionesPush(): Promise<string | undefi
     let token;
 
     if (Platform.OS === 'android') {
-        // Android requiere un "canal" de notificaciones obligatorio
+        // Canal dedicado con tono personalizado soporte.mp3 (Android no cambia sonido de canales previos)
+        await Notifications.setNotificationChannelAsync(CANAL_NOTIFICACIONES_SOPORTE, {
+            name: 'Alertas Soporte SSU',
+            importance: Notifications.AndroidImportance.MAX,
+            vibrationPattern: [0, 250, 250, 250],
+            lightColor: '#173D70',
+            sound: SONIDO_NOTIFICACIONES_SOPORTE,
+        });
         await Notifications.setNotificationChannelAsync('default', {
             name: 'Alertas SigHov2',
             importance: Notifications.AndroidImportance.MAX,
             vibrationPattern: [0, 250, 250, 250],
-            lightColor: '#2B548F', // Tu azul institucional
+            lightColor: '#173D70',
+            sound: SONIDO_NOTIFICACIONES_SOPORTE,
         });
     }
 
@@ -129,11 +140,19 @@ export function escucharNotificacionRecibida(callback: (notificacion: { titulo: 
 export const registrarCanalNotificaciones = async () => {
     if (Platform.OS === 'android') {
         try {
+            await Notifications.setNotificationChannelAsync(CANAL_NOTIFICACIONES_SOPORTE, {
+                name: 'Alertas Soporte SSU',
+                importance: Notifications.AndroidImportance.MAX,
+                vibrationPattern: [0, 250, 250, 250],
+                lightColor: '#173D70',
+                sound: SONIDO_NOTIFICACIONES_SOPORTE,
+            });
             await Notifications.setNotificationChannelAsync('default', {
                 name: 'default',
                 importance: Notifications.AndroidImportance.MAX,
                 vibrationPattern: [0, 250, 250, 250],
-                lightColor: '#FF231F7C',
+                lightColor: '#173D70',
+                sound: SONIDO_NOTIFICACIONES_SOPORTE,
             });
         } catch (error) {
             // Silenciamos el error en Expo Go para que no bloquee la app
@@ -167,7 +186,7 @@ export const dispararAlertaInsistenciaDispositivo = async (titulo: string, cuerp
                 content: {
                     title: titulo,
                     body: cuerpo,
-                    sound: true,
+                    sound: SONIDO_NOTIFICACIONES_SOPORTE,
                     priority: Notifications.AndroidNotificationPriority?.MAX,
                 },
                 trigger: null, // Inmediata

@@ -27,6 +27,7 @@ import { MenuLateralModal } from '../../../core/components/MenuLateralModal';
 import { AppIcon } from '../../../core/components/AppIcon';
 import { AppAlert } from '../../../core/components/AlertaGlobalModal';
 import { NotificacionesCampana } from '../../../core/components/NotificacionesCampana';
+import { OndaInstitucional } from '../../../core/components/OndaInstitucional';
 
 // Control global a nivel de módulo para evitar que múltiples instancias o refrescos
 // paralelos de BandejaScreen abran más de un modal de soporte concluido.
@@ -656,12 +657,14 @@ export const BandejaScreen = ({ navigation, route, onLogout, rolActivo, rolesDis
                     { valor: totalEnProceso, etiqueta: 'En proceso', filtro: 'EN_PROCESO' as const, tab: 'PENDIENTES' as const },
                     { valor: totalFinalizados, etiqueta: 'Finalizadas', filtro: 'FINALIZADAS' as const, tab: 'CONCLUIDAS' as const },
                 ]
-                : [
-                    { valor: totalAsignadas, etiqueta: 'Pendientes', filtro: 'PENDIENTES' as const, tab: 'PENDIENTES' as const },
-                    { valor: totalEnProceso, etiqueta: 'En proceso', filtro: 'EN_PROCESO' as const, tab: 'PENDIENTES' as const },
-                    { valor: ticketsDerivadas.length, etiqueta: 'Derivadas', filtro: 'DERIVADAS' as const, tab: 'CONCLUIDAS' as const },
-                    { valor: totalFinalizados, etiqueta: 'Finalizadas', filtro: 'FINALIZADAS' as const, tab: 'CONCLUIDAS' as const },
-                ];
+                : rolUsuario === RolBandeja.TECNICO
+                    ? [
+                        { valor: totalAsignadas, etiqueta: 'Pendientes', filtro: 'PENDIENTES' as const, tab: 'PENDIENTES' as const },
+                        { valor: totalEnProceso, etiqueta: 'En proceso', filtro: 'EN_PROCESO' as const, tab: 'PENDIENTES' as const },
+                        { valor: ticketsDerivadas.length, etiqueta: 'Derivadas', filtro: 'DERIVADAS' as const, tab: 'CONCLUIDAS' as const },
+                        { valor: totalFinalizados, etiqueta: 'Finalizadas', filtro: 'FINALIZADAS' as const, tab: 'CONCLUIDAS' as const },
+                    ]
+                    : [];
 
     useEffect(() => {
         if (!solicitudDesdeNotificacion) {
@@ -681,6 +684,7 @@ export const BandejaScreen = ({ navigation, route, onLogout, rolActivo, rolesDis
     }, [solicitudDesdeNotificacion, rolUsuario, tickets, ticketsDerivadas, navigation, onNotificacionAbierta]);
 
     const renderCabecera = () => (
+        <>
         <View style={styles.topHeader}>
             <View
                 style={[
@@ -747,14 +751,9 @@ export const BandejaScreen = ({ navigation, route, onLogout, rolActivo, rolesDis
                     </TouchableOpacity>
                 </View>
             </View>
-
-            {/* Onda superior curva en la base de la barra azul */}
-            <Image
-                source={require('../../../../assets/ondas-superiores.png')}
-                style={styles.headerBottomWave}
-                resizeMode="stretch"
-            />
         </View>
+        <OndaInstitucional posicion="arriba" />
+        </>
     );
 
     const renderEncabezadoLista = () => (
@@ -778,24 +777,58 @@ export const BandejaScreen = ({ navigation, route, onLogout, rolActivo, rolesDis
                 </View>
             </View>
 
-            {/* 2. Tres tarjetas KPI de resumen */}
+            {/* 2. Tarjetas KPI uniformes por posición (1: Rojo vino, 2: Azul institucional, 3: Azul hielo, 4: Blanco) */}
             <View style={[styles.kpiRow, kpis.length === 4 && styles.kpiGridFour]}>
-                {kpis.map((item, idx) => (
-                    <TouchableOpacity
-                        key={idx}
-                        style={[styles.kpiCard, kpis.length === 4 && styles.kpiCardFour, filtroKpi === item.filtro && styles.kpiCardActive]}
-                        onPress={() => {
-                            setFiltroKpi((actual) => actual === item.filtro ? null : item.filtro);
-                            setTabActivo(item.tab);
-                        }}
-                        accessibilityRole="button"
-                        accessibilityState={{ selected: filtroKpi === item.filtro }}
-                        activeOpacity={0.78}
-                    >
-                        <Text style={[styles.kpiNumber, kpis.length === 4 && width < 390 && styles.kpiNumberCompact]}>{item.valor}</Text>
-                        <Text style={[styles.kpiLabel, kpis.length === 4 && width < 390 && styles.kpiLabelCompact]}>{item.etiqueta}</Text>
-                    </TouchableOpacity>
-                ))}
+                {kpis.map((item, idx) => {
+                    const esRoja = idx === 0;
+                    const esAzul = idx === 1;
+                    const esAzulHielo = idx === 2;
+                    const esActiva = filtroKpi === item.filtro;
+                    return (
+                        <TouchableOpacity
+                            key={idx}
+                            style={[
+                                styles.kpiCard,
+                                esRoja && styles.kpiCardRed,
+                                esAzul && styles.kpiCardBlue,
+                                esAzulHielo && styles.kpiCardIce,
+                                !esRoja && !esAzul && !esAzulHielo && styles.kpiCardWhite,
+                                kpis.length === 4 && styles.kpiCardFour,
+                                esActiva && (esRoja || esAzul ? styles.kpiCardFilledActive : styles.kpiCardActive),
+                                esActiva && esAzulHielo && styles.kpiCardIceActive,
+                            ]}
+                            onPress={() => {
+                                setFiltroKpi((actual) => actual === item.filtro ? null : item.filtro);
+                                setTabActivo(item.tab);
+                            }}
+                            accessibilityRole="button"
+                            accessibilityState={{ selected: esActiva }}
+                            activeOpacity={0.82}
+                        >
+                            <Text
+                                style={[
+                                    styles.kpiNumber,
+                                    (esRoja || esAzul) && styles.kpiNumberLight,
+                                    !esRoja && !esAzul && !esAzulHielo && styles.kpiNumberDark,
+                                    esAzulHielo && styles.kpiNumberIce,
+                                    kpis.length === 4 && width < 390 && styles.kpiNumberCompact,
+                                ]}
+                            >
+                                {item.valor}
+                            </Text>
+                            <Text
+                                style={[
+                                    styles.kpiLabel,
+                                    (esRoja || esAzul) && styles.kpiLabelLight,
+                                    esAzulHielo && styles.kpiLabelIce,
+                                    kpis.length === 4 && width < 390 && styles.kpiLabelCompact,
+                                ]}
+                            >
+                                {item.etiqueta}
+                            </Text>
+                        </TouchableOpacity>
+                    );
+                })}
             </View>
 
             {rolUsuario === RolBandeja.TECNICO && (
@@ -915,14 +948,14 @@ export const BandejaScreen = ({ navigation, route, onLogout, rolActivo, rolesDis
                         <AppIcon
                             name="calendar"
                             size={13}
-                            color={filtroFechaHistorial === 'ESPECIFICA' ? '#ffffff' : '#164a96'}
+                            color={filtroFechaHistorial === 'ESPECIFICA' ? '#ffffff' : '#173D70'}
                         />
                         <Text
                             style={[
                                 styles.historyDateFilterText,
                                 filtroFechaHistorial === 'ESPECIFICA'
                                     ? styles.historyDateFilterTextActive
-                                    : { color: '#164a96' },
+                                    : { color: '#173D70' },
                             ]}
                         >
                             {filtroFechaHistorial === 'ESPECIFICA' && fechaInicioRango
@@ -1013,7 +1046,7 @@ export const BandejaScreen = ({ navigation, route, onLogout, rolActivo, rolesDis
                             return (
                                 <View style={styles.historyDateSectionHeader}>
                                     <View style={styles.historyDateSectionLeft}>
-                                        <AppIcon name="calendar" size={14} color="#164a96" />
+                                        <AppIcon name="calendar" size={14} color="#173D70" />
                                         <Text style={styles.historyDateSectionTitle}>{item.etiqueta}</Text>
                                     </View>
                                     <View style={styles.historyDateSectionBadge}>
@@ -1054,15 +1087,6 @@ export const BandejaScreen = ({ navigation, route, onLogout, rolActivo, rolesDis
                     }
                 />
 
-                {/* Ondas celestes decorativas justo encima de la barra inferior */}
-                <View style={styles.bottomWavesWrapper} pointerEvents="none">
-                    <Image
-                        source={require('../../../../assets/ondas-inferiores.png')}
-                        style={styles.bottomWavesImg}
-                        resizeMode="stretch"
-                    />
-                </View>
-
                 {/* BOTÓN FLOTANTE VERDE ESMERALDA ESTILO "Nueva cita" (SOLO USUARIO) */}
                 {rolUsuario === RolBandeja.USUARIO && (
                     <TouchableOpacity
@@ -1075,6 +1099,9 @@ export const BandejaScreen = ({ navigation, route, onLogout, rolActivo, rolesDis
                     </TouchableOpacity>
                 )}
             </View>
+
+            {/* ONDA AZUL INFERIOR JUSTO ENCIMA DE LA BARRA DE PESTAÑAS */}
+            <OndaInstitucional posicion="abajo" />
 
             {/* BARRA DE NAVEGACIÓN INFERIOR (BOTTOM NAVIGATION BAR) */}
             <View style={[styles.bottomNavBar, { paddingBottom: paddingBottomNav }]}>
@@ -1094,8 +1121,8 @@ export const BandejaScreen = ({ navigation, route, onLogout, rolActivo, rolesDis
                     >
                         <AppIcon
                             name="clipboard"
-                            size={17}
-                            color={tabActivo === 'PENDIENTES' ? '#ffffff' : '#475569'}
+                            size={20}
+                            color={tabActivo === 'PENDIENTES' ? '#ffffff' : '#25364D'}
                         />
                         <Text
                             style={[
@@ -1122,8 +1149,8 @@ export const BandejaScreen = ({ navigation, route, onLogout, rolActivo, rolesDis
                     >
                         <AppIcon
                             name="folder"
-                            size={17}
-                            color={tabActivo === 'CONCLUIDAS' ? '#ffffff' : '#475569'}
+                            size={20}
+                            color={tabActivo === 'CONCLUIDAS' ? '#ffffff' : '#25364D'}
                         />
                         <Text
                             style={[
@@ -1179,7 +1206,7 @@ export const BandejaScreen = ({ navigation, route, onLogout, rolActivo, rolesDis
 
                             <Text style={styles.manualFieldLabel}>Piso / Sede *</Text>
                             <View style={styles.manualInputWithBtn}>
-                                <AppIcon name="home" size={16} color="#64748b" />
+                                <AppIcon name="home" size={16} color="#52647A" />
                                 <TextInput
                                     style={styles.manualInputInner}
                                     value={formSoporteManual.piso}
@@ -1209,7 +1236,7 @@ export const BandejaScreen = ({ navigation, route, onLogout, rolActivo, rolesDis
                                 Consultorio <Text style={styles.manualOptionalLabel}>(Opcional)</Text>
                             </Text>
                             <View style={styles.manualInputWithBtn}>
-                                <AppIcon name="pin" size={16} color="#64748b" />
+                                <AppIcon name="pin" size={16} color="#52647A" />
                                 <TextInput
                                     style={styles.manualInputInner}
                                     value={formSoporteManual.consultorio}
@@ -1296,7 +1323,7 @@ export const BandejaScreen = ({ navigation, route, onLogout, rolActivo, rolesDis
                                 Oficina <Text style={styles.manualOptionalLabel}>(Opcional)</Text>
                             </Text>
                             <View style={styles.manualInputWithBtn}>
-                                <AppIcon name="document-text" size={16} color="#64748b" />
+                                <AppIcon name="document-text" size={16} color="#52647A" />
                                 <TextInput
                                     style={styles.manualInputInner}
                                     value={formSoporteManual.oficina}
@@ -1382,7 +1409,7 @@ export const BandejaScreen = ({ navigation, route, onLogout, rolActivo, rolesDis
 
                                 <ScrollView style={{ maxHeight: 380 }} showsVerticalScrollIndicator={true}>
                                     {Object.keys(sedesAgrupadasManual).length === 0 ? (
-                                        <Text style={{ color: '#64748b', textAlign: 'center', paddingVertical: 24 }}>
+                                        <Text style={{ color: '#52647A', textAlign: 'center', paddingVertical: 24 }}>
                                             {cargandoSedesManual ? 'Cargando sedes...' : 'No hay sedes registradas.'}
                                         </Text>
                                     ) : (
@@ -1398,7 +1425,7 @@ export const BandejaScreen = ({ navigation, route, onLogout, rolActivo, rolesDis
                                                             onPress={() => seleccionarSedeManual(s)}
                                                             activeOpacity={0.75}
                                                         >
-                                                            <AppIcon name="home" size={15} color={seleccionada ? '#1d5bbf' : '#64748b'} />
+                                                            <AppIcon name="home" size={15} color={seleccionada ? '#1d5bbf' : '#52647A'} />
                                                             <Text style={[styles.manualSedeOptionText, seleccionada && styles.manualSedeOptionTextActive]}>
                                                                 {s.piso}
                                                             </Text>
@@ -1537,7 +1564,7 @@ export const BandejaScreen = ({ navigation, route, onLogout, rolActivo, rolesDis
                                                     style={[
                                                         styles.calendarDayText,
                                                         esHoy && styles.calendarDayTodayText,
-                                                        estaEnRango && { color: '#164a96', fontWeight: '700' },
+                                                        estaEnRango && { color: '#173D70', fontWeight: '700' },
                                                         esExtremoRango && styles.calendarDaySelectedText,
                                                     ]}
                                                 >
@@ -1548,7 +1575,7 @@ export const BandejaScreen = ({ navigation, route, onLogout, rolActivo, rolesDis
                                                 <View
                                                     style={[
                                                         styles.calendarDot,
-                                                        esExtremoRango && { backgroundColor: '#164a96' },
+                                                        esExtremoRango && { backgroundColor: theme.colors.activeRed },
                                                     ]}
                                                 />
                                             ) : (
@@ -1679,13 +1706,12 @@ const styles = StyleSheet.create({
         backgroundColor: '#f8fafc',
     },
 
-    // CABECERA AZUL CON ONDA CURVA
+    // CABECERA SUPERIOR (se controla desde theme.colors.headerBg en theme.ts)
     topHeader: {
-        backgroundColor: '#164a96',
-        paddingTop: Platform.OS === 'web' ? 18 : 42,
-        paddingBottom: 34,
+        backgroundColor: theme.colors.headerBg,
+        paddingTop: Platform.OS === 'web' ? 16 : 40,
+        paddingBottom: 12,
         position: 'relative',
-        overflow: 'hidden',
     },
     topBarRow: {
         width: '100%',
@@ -1725,15 +1751,17 @@ const styles = StyleSheet.create({
         position: 'absolute',
         top: -4,
         right: -4,
-        backgroundColor: '#ffffff',
+        backgroundColor: '#B8324B',
         borderRadius: 9,
         paddingHorizontal: 5,
         paddingVertical: 1,
         minWidth: 18,
         alignItems: 'center',
+        borderWidth: 1,
+        borderColor: '#ffffff',
     },
     bellBadgeCountText: {
-        color: '#dc2626',
+        color: '#ffffff',
         fontSize: 10,
         fontWeight: 'bold',
     },
@@ -1743,7 +1771,7 @@ const styles = StyleSheet.create({
         left: 0,
         right: 0,
         width: '100%',
-        height: 32,
+        height: 22,
     },
 
     // BANNER DE SECCIÓN Y TARJETAS KPI
@@ -1757,7 +1785,7 @@ const styles = StyleSheet.create({
         width: 44,
         height: 44,
         borderRadius: 22,
-        backgroundColor: '#1d68d8',
+        backgroundColor: '#173D70',
         justifyContent: 'center',
         alignItems: 'center',
         marginRight: 12,
@@ -1766,7 +1794,7 @@ const styles = StyleSheet.create({
     sectionBannerTitle: {
         fontSize: 16.5,
         fontWeight: 'bold',
-        color: '#0f294a',
+        color: '#25364D',
     },
     sectionBannerSub: {
         fontSize: 12.5,
@@ -1778,7 +1806,7 @@ const styles = StyleSheet.create({
         alignItems: 'center',
         justifyContent: 'center',
         gap: 8,
-        backgroundColor: '#0f4c9c',
+        backgroundColor: '#173D70',
         borderRadius: 12,
         paddingVertical: 11,
         paddingHorizontal: 14,
@@ -1789,7 +1817,7 @@ const styles = StyleSheet.create({
     manualModal: { width: '100%', maxWidth: 540, maxHeight: '92%', alignSelf: 'center', backgroundColor: '#ffffff', borderRadius: 18, padding: 18 },
     manualModalHeader: { flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 12 },
     manualModalTitle: { color: '#173b70', fontSize: 19, fontWeight: '800' },
-    manualModalSubtitle: { color: '#64748b', fontSize: 12, lineHeight: 17, marginTop: 3 },
+    manualModalSubtitle: { color: '#52647A', fontSize: 12, lineHeight: 17, marginTop: 3 },
     manualCloseButton: { width: 34, height: 34, borderRadius: 17, backgroundColor: '#f1f5f9', alignItems: 'center', justifyContent: 'center' },
     manualFieldLabel: { color: '#334155', fontSize: 12, fontWeight: '700', marginTop: 10, marginBottom: 5 },
     manualOptionalLabel: { color: '#94a3b8', fontWeight: '500' },
@@ -1833,7 +1861,7 @@ const styles = StyleSheet.create({
         marginTop: 8,
     },
     manualConsultoriosLoadingText: {
-        color: '#64748b',
+        color: '#52647A',
         fontSize: 12,
     },
     manualChipsBox: {
@@ -1892,7 +1920,7 @@ const styles = StyleSheet.create({
     },
     manualSinConsultoriosNotice: {
         fontSize: 11.5,
-        color: '#64748b',
+        color: '#52647A',
         fontStyle: 'italic',
         marginTop: 6,
     },
@@ -1976,42 +2004,88 @@ const styles = StyleSheet.create({
     kpiCard: {
         flex: 1,
         backgroundColor: '#ffffff',
-        borderRadius: 14,
-        paddingVertical: 12,
+        borderRadius: 16,
+        paddingVertical: 14,
         paddingHorizontal: 8,
         alignItems: 'center',
         justifyContent: 'center',
         borderWidth: 1,
         borderColor: '#e2e8f0',
-        elevation: 2,
+        elevation: 3,
         shadowColor: '#0f172a',
-        shadowOffset: { width: 0, height: 1 },
-        shadowOpacity: 0.05,
-        shadowRadius: 4,
+        shadowOffset: { width: 0, height: 3 },
+        shadowOpacity: 0.1,
+        shadowRadius: 6,
+    },
+    kpiCardRed: {
+        backgroundColor: '#B8324B',
+        borderColor: '#9E253D',
+        shadowColor: '#B8324B',
+        shadowOpacity: 0.26,
+    },
+    kpiCardBlue: {
+        backgroundColor: '#173D70',
+        borderColor: '#102D55',
+        shadowColor: '#173D70',
+        shadowOpacity: 0.24,
+    },
+    kpiCardWhite: {
+        backgroundColor: '#FFFFFF',
+        borderColor: '#E2E8F0',
+    },
+    kpiCardIce: {
+        backgroundColor: '#E5EEFC',
+        borderColor: '#C7D9F4',
+        shadowColor: '#174A83',
+        shadowOpacity: 0.14,
     },
     kpiCardFour: {
         flexBasis: 0,
         paddingHorizontal: 2,
     },
     kpiCardActive: {
-        borderColor: '#1d68d8',
-        backgroundColor: '#eff6ff',
-        borderWidth: 2,
+        borderColor: '#B8324B',
+        backgroundColor: '#FDF2F4',
+        borderWidth: 2.5,
+    },
+    kpiCardIceActive: {
+        borderColor: '#174A83',
+        backgroundColor: '#E5EEFC',
+    },
+    kpiCardFilledActive: {
+        borderColor: '#FFFFFF',
+        borderWidth: 2.5,
+        elevation: 6,
     },
     kpiNumber: {
-        fontSize: 20,
-        fontWeight: 'bold',
-        color: '#0f4c9c',
+        fontSize: 22,
+        fontWeight: '800',
+        color: '#0B45A3',
+    },
+    kpiNumberLight: {
+        color: '#FFFFFF',
+    },
+    kpiNumberDark: {
+        color: '#25364D',
+    },
+    kpiNumberIce: {
+        color: '#174A83',
     },
     kpiNumberCompact: {
-        fontSize: 17,
+        fontSize: 18,
     },
     kpiLabel: {
         fontSize: 11,
-        color: '#64748b',
-        marginTop: 2,
+        color: '#475569',
+        marginTop: 3,
         textAlign: 'center',
-        fontWeight: '500',
+        fontWeight: '600',
+    },
+    kpiLabelLight: {
+        color: 'rgba(255, 255, 255, 0.92)',
+    },
+    kpiLabelIce: {
+        color: '#174A83',
     },
     kpiLabelCompact: {
         fontSize: 9,
@@ -2027,7 +2101,7 @@ const styles = StyleSheet.create({
     listHeadingText: {
         fontSize: 15,
         fontWeight: 'bold',
-        color: '#0f294a',
+        color: '#25364D',
         marginBottom: 12,
     },
     exportExcelButton: {
@@ -2103,13 +2177,13 @@ const styles = StyleSheet.create({
     calendarNavText: {
         fontSize: 20,
         fontWeight: '700',
-        color: '#164a96',
+        color: '#173D70',
         lineHeight: 22,
     },
     calendarMonthTitle: {
         fontSize: 15,
         fontWeight: '700',
-        color: '#0f294a',
+        color: '#25364D',
     },
     calendarWeekRow: {
         flexDirection: 'row',
@@ -2120,7 +2194,7 @@ const styles = StyleSheet.create({
         textAlign: 'center',
         fontSize: 11.5,
         fontWeight: '700',
-        color: '#64748b',
+        color: '#52647A',
     },
     calendarGrid: {
         flexDirection: 'row',
@@ -2141,11 +2215,11 @@ const styles = StyleSheet.create({
     },
     calendarDayToday: {
         borderWidth: 1.5,
-        borderColor: '#164a96',
+        borderColor: '#173D70',
         backgroundColor: '#eff6ff',
     },
     calendarDaySelected: {
-        backgroundColor: '#164a96',
+        backgroundColor: theme.colors.activeRed,
     },
     calendarDayText: {
         fontSize: 13,
@@ -2153,7 +2227,7 @@ const styles = StyleSheet.create({
         color: '#1e293b',
     },
     calendarDayTodayText: {
-        color: '#164a96',
+        color: '#173D70',
         fontWeight: '800',
     },
     calendarDaySelectedText: {
@@ -2178,8 +2252,8 @@ const styles = StyleSheet.create({
         marginTop: 4,
     },
     historyDateFilterChipActive: {
-        backgroundColor: '#164a96',
-        borderColor: '#164a96',
+        backgroundColor: theme.colors.activeRed,
+        borderColor: theme.colors.activeRed,
     },
     historyDateFilterText: {
         fontSize: 12,
@@ -2211,7 +2285,7 @@ const styles = StyleSheet.create({
     historyDateSectionTitle: {
         fontSize: 13,
         fontWeight: '700',
-        color: '#0f294a',
+        color: '#25364D',
     },
     historyDateSectionBadge: {
         backgroundColor: '#ffffff',
@@ -2224,7 +2298,7 @@ const styles = StyleSheet.create({
     historyDateSectionCount: {
         fontSize: 11,
         fontWeight: '700',
-        color: '#164a96',
+        color: '#173D70',
     },
 
     listContainer: {
@@ -2261,7 +2335,7 @@ const styles = StyleSheet.create({
         bottom: 0,
         left: 0,
         right: 0,
-        height: 46,
+        height: 54,
         overflow: 'hidden',
     },
     bottomWavesImg: {
@@ -2295,47 +2369,57 @@ const styles = StyleSheet.create({
         fontSize: 14,
     },
 
-    // BARRA DE NAVEGACIÓN INFERIOR (ESTILO SIGHOV2)
+    // BARRA DE NAVEGACIÓN INFERIOR (ESTILO CURVO ROJO / BLANCO / AZUL)
     bottomNavBar: {
         backgroundColor: '#ffffff',
-        borderTopWidth: 1,
-        borderTopColor: '#e2e8f0',
-        paddingTop: 8,
-        paddingHorizontal: 14,
+        marginTop: -1,
+        paddingTop: 0,
+        paddingHorizontal: 0,
         elevation: 10,
         shadowColor: '#0f172a',
         shadowOffset: { width: 0, height: -2 },
         shadowOpacity: 0.08,
         shadowRadius: 6,
+        overflow: 'visible',
     },
     bottomNavInner: {
         flexDirection: 'row',
         width: '100%',
-        gap: 10,
+        alignItems: 'flex-end',
     },
     bottomNavTab: {
         flex: 1,
-        paddingVertical: 8,
-        borderRadius: 14,
+        paddingTop: 11,
+        paddingBottom: 9,
         alignItems: 'center',
         justifyContent: 'center',
         backgroundColor: 'transparent',
     },
     bottomNavTabActive: {
-        backgroundColor: '#0f4c9c',
+        backgroundColor: theme.colors.activeRed,
+        marginTop: -8,
+        paddingTop: 14,
+        paddingBottom: 11,
+        borderTopLeftRadius: 24,
+        borderTopRightRadius: 24,
+        elevation: 4,
+        shadowColor: theme.colors.activeRed,
+        shadowOffset: { width: 0, height: -2 },
+        shadowOpacity: 0.25,
+        shadowRadius: 6,
     },
     bottomNavIcon: {
-        fontSize: 16,
-        color: '#475569',
+        fontSize: 18,
+        color: '#25364D',
         marginBottom: 2,
     },
     bottomNavLabel: {
-        fontSize: 11.5,
-        fontWeight: '600',
-        color: '#475569',
+        fontSize: 12,
+        fontWeight: '700',
+        color: '#25364D',
     },
     bottomNavTextActive: {
         color: '#ffffff',
-        fontWeight: 'bold',
+        fontWeight: '800',
     },
 });

@@ -43,7 +43,7 @@ export const InstaladorPwaWeb = () => {
 
         asegurarLink('manifest', '/manifest.json');
         asegurarLink('apple-touch-icon', '/icon-192.png');
-        asegurarMeta('theme-color', '#164a96');
+        asegurarMeta('theme-color', '#173D70');
         asegurarMeta('apple-mobile-web-app-capable', 'yes');
         asegurarMeta('apple-mobile-web-app-title', 'Soporte SSU');
         asegurarMeta('mobile-web-app-capable', 'yes');
@@ -132,7 +132,7 @@ export const InstaladorPwaWeb = () => {
             <View style={styles.wrapper} pointerEvents="box-none">
                 <View style={styles.banner}>
                     <View style={styles.iconBadge}>
-                        <AppIcon name="laptop" size={16} color="#164a96" />
+                        <AppIcon name="laptop" size={16} color="#173D70" />
                     </View>
                     <View style={{ flex: 1 }}>
                         <Text style={styles.title}>Instalar Soporte SSU</Text>
@@ -210,7 +210,7 @@ const styles = StyleSheet.create({
         flexDirection: 'row',
         alignItems: 'center',
         gap: 10,
-        backgroundColor: '#0f294a',
+        backgroundColor: '#25364D',
         borderRadius: 14,
         paddingVertical: 10,
         paddingHorizontal: 12,
@@ -274,7 +274,7 @@ const styles = StyleSheet.create({
     modalTitle: {
         fontSize: 17,
         fontWeight: '800',
-        color: '#0f294a',
+        color: '#25364D',
     },
     modalSub: {
         fontSize: 13,
@@ -298,7 +298,7 @@ const styles = StyleSheet.create({
     },
     modalOkBtn: {
         marginTop: 16,
-        backgroundColor: '#164a96',
+        backgroundColor: '#173D70',
         borderRadius: 10,
         paddingVertical: 11,
         alignItems: 'center',

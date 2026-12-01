@@ -25,8 +25,17 @@ export const obtenerCalificacionSoporte = async (idSolicitud: number) => {
     return response.data?.data || null;
 };
 
-export const calificarTecnicoSoporte = async (idSolicitud: number, calificacion: CalificacionTecnico) => {
-    const response = await api.post(`/soportes/solicitud/${idSolicitud}/calificacion`, { calificacion });
+export const calificarTecnicoSoporte = async (
+    idSolicitud: number,
+    calificacion: CalificacionTecnico,
+    comentario?: string | null,
+) => {
+    const comentarioLimpio = typeof comentario === 'string' ? comentario.trim() : '';
+    const payload: { calificacion: CalificacionTecnico; comentario?: string } = { calificacion };
+    if (comentarioLimpio) {
+        payload.comentario = comentarioLimpio;
+    }
+    const response = await api.post(`/soportes/solicitud/${idSolicitud}/calificacion`, payload);
     return response.data?.data || null;
 };
 

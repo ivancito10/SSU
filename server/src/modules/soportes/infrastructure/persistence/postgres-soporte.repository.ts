@@ -194,7 +194,7 @@ export class PostgresSoporteRepository implements SoporteRepositoryPort {
       // Bloqueo pesimista a nivel de fila: si dos operadores asignan al mismo tiempo,
       // el segundo espera aquí hasta que el primero haga COMMIT y luego verá el estado actualizado.
       const [solicitudBloqueada] = await queryRunner.query(
-        `SELECT id, codigo_ticket, estado
+        `SELECT id, id_usuario, codigo_ticket, estado, COALESCE(es_manual, FALSE) as es_manual
          FROM administracion.soporte_solicitudes
          WHERE id = $1
          FOR UPDATE`,
@@ -282,6 +282,8 @@ export class PostgresSoporteRepository implements SoporteRepositoryPort {
         id: idAsignacion,
         idAsignacion,
         idSolicitud: idSolicitudCabecera,
+        idUsuario: Number(solicitudBloqueada?.id_usuario || 0) || null,
+        esManual: Boolean(solicitudBloqueada?.es_manual),
         codigoTicket: solicitudBloqueada?.codigo_ticket,
         estado: 'ASIGNADA'
       };
@@ -510,6 +512,7 @@ export class PostgresSoporteRepository implements SoporteRepositoryPort {
         MAX(CASE WHEN a.fecha_inicio IS NOT NULL THEN GREATEST(0, FLOOR(EXTRACT(EPOCH FROM (COALESCE(a.fecha_fin, CURRENT_TIMESTAMP) - a.fecha_inicio))))::int ELSE NULL END) as segundos_desde_inicio,
         GREATEST(0, FLOOR(EXTRACT(EPOCH FROM (CURRENT_TIMESTAMP - s.created_at))))::int as segundos_sin_asignar,
         (SELECT c.calificacion FROM administracion.soporte_calificaciones c WHERE c.id_solicitud = s.id LIMIT 1) as calificacion_usuario,
+        (SELECT c.comentario FROM administracion.soporte_calificaciones c WHERE c.id_solicitud = s.id LIMIT 1) as comentario_calificacion_usuario,
         (SELECT c.created_at FROM administracion.soporte_calificaciones c WHERE c.id_solicitud = s.id LIMIT 1) as fecha_calificacion_usuario,
         (SELECT MIN(ax.fecha_asignacion)
          FROM administracion.soporte_asignaciones ax
@@ -578,7 +581,7 @@ export class PostgresSoporteRepository implements SoporteRepositoryPort {
 
   async obtenerCalificacionSolicitud(idSolicitud: number, idUsuario: number): Promise<any> {
     const rows = await this.dataSource.query(`
-      SELECT c.calificacion, c.created_at as fecha_calificacion,
+      SELECT c.calificacion, c.comentario, c.created_at as fecha_calificacion,
         COALESCE(NULLIF(TRIM(CONCAT_WS(' ', p.nombres, p.p_apellido, p.s_apellido)), ''), u.name) as nombre_tecnico
       FROM administracion.soporte_solicitudes s
       JOIN administracion.soporte_solicitud_items si ON si.id_solicitud = s.id
@@ -598,13 +601,19 @@ export class PostgresSoporteRepository implements SoporteRepositoryPort {
     return rows[0];
   }
 
-  async calificarTecnico(idSolicitud: number, idUsuario: number, calificacion: 'MUY_BIEN' | 'BIEN' | 'MAL'): Promise<any> {
+  async calificarTecnico(
+    idSolicitud: number,
+    idUsuario: number,
+    calificacion: 'MUY_BIEN' | 'BIEN' | 'MAL',
+    comentario?: string | null,
+  ): Promise<any> {
+    const comentarioLimpio = comentario && comentario.trim() ? comentario.trim().slice(0, 500) : null;
     const queryRunner = this.dataSource.createQueryRunner();
     await queryRunner.connect();
     await queryRunner.startTransaction();
     try {
       const solicitud = await queryRunner.query(`
-        SELECT s.id FROM administracion.soporte_solicitudes s
+        SELECT s.id, s.codigo_ticket FROM administracion.soporte_solicitudes s
         WHERE s.id = $1 AND s.id_usuario = $2 AND s.estado = 'FINALIZADA'
           AND COALESCE(s.es_manual, FALSE) = FALSE
         FOR UPDATE
@@ -618,8 +627,8 @@ export class PostgresSoporteRepository implements SoporteRepositoryPort {
 
       const filas = await queryRunner.query(`
         INSERT INTO administracion.soporte_calificaciones
-          (id_solicitud, id_asignacion, id_usuario, id_tecnico, calificacion)
-        SELECT $1, a.id, $2, a.id_soporte, $3
+          (id_solicitud, id_asignacion, id_usuario, id_tecnico, calificacion, comentario)
+        SELECT $1, a.id, $2, a.id_soporte, $3, $4
         FROM administracion.soporte_solicitud_items si
         JOIN LATERAL (
           SELECT ax.id, ax.id_soporte FROM administracion.soporte_asignaciones ax
@@ -628,11 +637,15 @@ export class PostgresSoporteRepository implements SoporteRepositoryPort {
         ) a ON TRUE
         WHERE si.id_solicitud = $1
         ORDER BY a.id DESC LIMIT 1
-        RETURNING id, calificacion, created_at as fecha_calificacion
-      `, [idSolicitud, idUsuario, calificacion]);
+        RETURNING id, id_asignacion, id_tecnico, calificacion, comentario, created_at as fecha_calificacion
+      `, [idSolicitud, idUsuario, calificacion, comentarioLimpio]);
       if (!filas.length) throw new ConflictException('No se encontró el técnico que finalizó el soporte.');
       await queryRunner.commitTransaction();
-      return filas[0];
+      return {
+        ...filas[0],
+        id_solicitud: idSolicitud,
+        codigo_ticket: solicitud[0]?.codigo_ticket || null,
+      };
     } catch (error: any) {
       await queryRunner.rollbackTransaction();
       if (error instanceof ConflictException) throw error;
@@ -709,6 +722,7 @@ export class PostgresSoporteRepository implements SoporteRepositoryPort {
         MAX(CASE WHEN a.fecha_inicio IS NOT NULL THEN GREATEST(0, FLOOR(EXTRACT(EPOCH FROM (COALESCE(a.fecha_fin, CURRENT_TIMESTAMP) - a.fecha_inicio))))::int ELSE NULL END) as segundos_desde_inicio,
         GREATEST(0, FLOOR(EXTRACT(EPOCH FROM (CURRENT_TIMESTAMP - s.created_at))))::int as segundos_sin_asignar,
         (SELECT c.calificacion FROM administracion.soporte_calificaciones c WHERE c.id_solicitud = s.id LIMIT 1) as calificacion_usuario,
+        (SELECT c.comentario FROM administracion.soporte_calificaciones c WHERE c.id_solicitud = s.id LIMIT 1) as comentario_calificacion_usuario,
         (SELECT c.created_at FROM administracion.soporte_calificaciones c WHERE c.id_solicitud = s.id LIMIT 1) as fecha_calificacion_usuario,
         (SELECT MIN(ax.fecha_asignacion)
          FROM administracion.soporte_asignaciones ax
@@ -891,6 +905,9 @@ export class PostgresSoporteRepository implements SoporteRepositoryPort {
         GREATEST(0, FLOOR(EXTRACT(EPOCH FROM (COALESCE(a.fecha_inicio, a.fecha_fin, CURRENT_TIMESTAMP) - CASE WHEN a.estado = 'ASIGNADA' AND legado.fecha_derivacion IS NOT NULL THEN legado.fecha_derivacion ELSE a.fecha_asignacion END))))::int as segundos_desde_asignacion,
         CASE WHEN a.fecha_inicio IS NOT NULL AND NOT (a.estado = 'ASIGNADA' AND legado.fecha_derivacion IS NOT NULL) THEN GREATEST(0, FLOOR(EXTRACT(EPOCH FROM (COALESCE(a.fecha_fin, CURRENT_TIMESTAMP) - a.fecha_inicio))))::int ELSE NULL END as segundos_desde_inicio,
         a.observacion as diagnostico,
+        (SELECT c.calificacion FROM administracion.soporte_calificaciones c WHERE c.id_solicitud = s.id LIMIT 1) as calificacion_usuario,
+        (SELECT c.comentario FROM administracion.soporte_calificaciones c WHERE c.id_solicitud = s.id LIMIT 1) as comentario_calificacion_usuario,
+        (SELECT c.created_at FROM administracion.soporte_calificaciones c WHERE c.id_solicitud = s.id LIMIT 1) as fecha_calificacion_usuario,
         (
           SELECT ac.ruta_url
           FROM administracion.soporte_archivos_actas ac
@@ -1015,11 +1032,18 @@ export class PostgresSoporteRepository implements SoporteRepositoryPort {
       [idSolicitud, motivoLimpio]
     );
 
-    // 3. Buscamos el fcm_token (token_dispositivo) del Técnico asignado a este ticket (si ya tiene uno)
+    // 3. Buscamos únicamente el último técnico asignado activo (excluyendo asignaciones REASIGNADA / DERIVADA)
     const rowsTecnico = await this.dataSource.query(
       `SELECT DISTINCT ft.token_dispositivo, a.id_soporte
-       FROM administracion.soporte_asignaciones a
-       INNER JOIN administracion.soporte_solicitud_items si ON a.id_solicitud_item = si.id
+       FROM administracion.soporte_solicitud_items si
+       JOIN LATERAL (
+         SELECT ax.id, ax.id_soporte
+         FROM administracion.soporte_asignaciones ax
+         WHERE ax.id_solicitud_item = si.id
+           AND ax.estado NOT IN ('REASIGNADA', 'DERIVADA')
+         ORDER BY ax.id DESC
+         LIMIT 1
+       ) a ON TRUE
        LEFT JOIN administracion.soporte_fcm_tokens ft ON ft.id_usuario = a.id_soporte
        WHERE si.id_solicitud = $1`,
       [idSolicitud]
@@ -1280,13 +1304,18 @@ export class PostgresSoporteRepository implements SoporteRepositoryPort {
   async registrarTecnicoEnCamino(idAsignacion: number, idSoporte: number, latitud: number, longitud: number): Promise<any> {
     await this.asegurarColumnasUbicacionViaje();
     const filas = await this.dataSource.query(
-      `UPDATE administracion.soporte_asignaciones
-       SET fecha_en_camino = COALESCE(fecha_en_camino, CURRENT_TIMESTAMP),
-           latitud_en_camino = COALESCE(latitud_en_camino, $3),
-           longitud_en_camino = COALESCE(longitud_en_camino, $4)
-       WHERE id = $1 AND id_soporte = $2 AND estado IN ('ASIGNADA', 'EN_PROCESO')
-       RETURNING id AS id_asignacion, fecha_en_camino, latitud_en_camino, longitud_en_camino,
-         fecha_llegada, latitud_llegada, longitud_llegada`,
+      `UPDATE administracion.soporte_asignaciones a
+       SET fecha_en_camino = COALESCE(a.fecha_en_camino, CURRENT_TIMESTAMP),
+           latitud_en_camino = COALESCE(a.latitud_en_camino, $3),
+           longitud_en_camino = COALESCE(a.longitud_en_camino, $4)
+       FROM administracion.soporte_solicitud_items si
+       JOIN administracion.soporte_solicitudes s ON s.id = si.id_solicitud
+       WHERE a.id = $1 AND a.id_soporte = $2 AND a.estado IN ('ASIGNADA', 'EN_PROCESO')
+         AND si.id = a.id_solicitud_item
+       RETURNING a.id AS id_asignacion, s.id AS id_solicitud, s.id_usuario, s.codigo_ticket,
+         COALESCE(s.es_manual, FALSE) AS es_manual,
+         a.fecha_en_camino, a.latitud_en_camino, a.longitud_en_camino,
+         a.fecha_llegada, a.latitud_llegada, a.longitud_llegada`,
       [idAsignacion, idSoporte, latitud, longitud],
     );
     return filas?.[0] ?? null;
@@ -1344,15 +1373,24 @@ export class PostgresSoporteRepository implements SoporteRepositoryPort {
       }
 
       // Actualizamos el estado de la cabecera de la solicitud a EN_PROCESO
-      await queryRunner.query(
+      const solRows = await queryRunner.query(
         `UPDATE administracion.soporte_solicitudes
          SET estado = 'EN_PROCESO', updated_at = CURRENT_TIMESTAMP
-         WHERE id = $1`,
+         WHERE id = $1
+         RETURNING id, id_usuario, codigo_ticket, COALESCE(es_manual, FALSE) as es_manual`,
         [idSolicitud]
       );
 
       await queryRunner.commitTransaction();
-      return { exito: true, estado: 'EN_PROCESO' };
+      return {
+        exito: true,
+        estado: 'EN_PROCESO',
+        idSolicitud,
+        idAsignacion: asignaciones[0]?.id ?? null,
+        idUsuario: Number(solRows?.[0]?.id_usuario || 0) || null,
+        codigoTicket: solRows?.[0]?.codigo_ticket || null,
+        esManual: Boolean(solRows?.[0]?.es_manual),
+      };
     } catch (error: any) {
       await queryRunner.rollbackTransaction();
       this.logger.error(`Error al poner en proceso el soporte: ${error?.message}`, error?.stack);
@@ -1809,6 +1847,9 @@ export class PostgresSoporteRepository implements SoporteRepositoryPort {
           us.name as username,
           a.prioridad,
           a.observacion as diagnostico,
+        (SELECT c.calificacion FROM administracion.soporte_calificaciones c WHERE c.id_solicitud = s.id LIMIT 1) as calificacion_usuario,
+        (SELECT c.comentario FROM administracion.soporte_calificaciones c WHERE c.id_solicitud = s.id LIMIT 1) as comentario_calificacion_usuario,
+        (SELECT c.created_at FROM administracion.soporte_calificaciones c WHERE c.id_solicitud = s.id LIMIT 1) as fecha_calificacion_usuario,
           a.fecha_asignacion,
           a.fecha_inicio,
           a.fecha_fin as fecha_finalizacion,

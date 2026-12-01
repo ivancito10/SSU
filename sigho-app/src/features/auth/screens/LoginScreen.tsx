@@ -16,6 +16,7 @@ import { useWindowDimensions, } from 'react-native';
 import { theme } from '../../../core/theme/theme';
 import { AppAlert } from '../../../core/components/AlertaGlobalModal';
 import { AppIcon } from '../../../core/components/AppIcon';
+import { OndaInstitucional } from '../../../core/components/OndaInstitucional';
 import { guardarItem, obtenerItem, eliminarItem } from '../../../core/utils/storage';
 import { login } from '../api/auth.service';
 import { registrarParaNotificacionesPush } from '../../../core/utils/notifications';
@@ -29,7 +30,7 @@ const STORAGE_KEY_LOGIN_BIOMETRICO = 'soporte_login_biometrico';
 const IconoUsuarioInput = () => {
     if (Platform.OS === 'web') {
         return (
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#1e5bb0" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#173D70" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
                 <circle cx="12" cy="12" r="10" />
                 <circle cx="12" cy="9" r="3" />
                 <path d="M6.7 19.3a6.5 6.5 0 0 1 10.6 0" />
@@ -37,9 +38,9 @@ const IconoUsuarioInput = () => {
         );
     }
     return (
-        <View style={{ width: 22, height: 22, borderRadius: 11, borderWidth: 1.6, borderColor: '#1e5bb0', justifyContent: 'center', alignItems: 'center', overflow: 'hidden' }}>
-            <View style={{ width: 6, height: 6, borderRadius: 3, borderWidth: 1.4, borderColor: '#1e5bb0', marginTop: 2 }} />
-            <View style={{ width: 12, height: 6, borderTopLeftRadius: 6, borderTopRightRadius: 6, borderWidth: 1.4, borderColor: '#1e5bb0', marginTop: 2 }} />
+        <View style={{ width: 22, height: 22, borderRadius: 11, borderWidth: 1.6, borderColor: '#173D70', justifyContent: 'center', alignItems: 'center', overflow: 'hidden' }}>
+            <View style={{ width: 6, height: 6, borderRadius: 3, borderWidth: 1.4, borderColor: '#173D70', marginTop: 2 }} />
+            <View style={{ width: 12, height: 6, borderTopLeftRadius: 6, borderTopRightRadius: 6, borderWidth: 1.4, borderColor: '#173D70', marginTop: 2 }} />
         </View>
     );
 };
@@ -48,7 +49,7 @@ const IconoUsuarioInput = () => {
 const IconoCandadoInput = () => {
     if (Platform.OS === 'web') {
         return (
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#1e5bb0" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#173D70" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
                 <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
                 <path d="M7 11V7a5 5 0 0 1 10 0v4" />
             </svg>
@@ -56,9 +57,9 @@ const IconoCandadoInput = () => {
     }
     return (
         <View style={{ width: 22, height: 22, justifyContent: 'center', alignItems: 'center' }}>
-            <View style={{ width: 10, height: 7, borderTopLeftRadius: 5, borderTopRightRadius: 5, borderWidth: 1.6, borderBottomWidth: 0, borderColor: '#1e5bb0', marginBottom: -1 }} />
-            <View style={{ width: 15, height: 11, borderRadius: 3, borderWidth: 1.6, borderColor: '#1e5bb0', justifyContent: 'center', alignItems: 'center' }}>
-                <View style={{ width: 2.5, height: 3.5, borderRadius: 1.5, backgroundColor: '#1e5bb0' }} />
+            <View style={{ width: 10, height: 7, borderTopLeftRadius: 5, borderTopRightRadius: 5, borderWidth: 1.6, borderBottomWidth: 0, borderColor: '#173D70', marginBottom: -1 }} />
+            <View style={{ width: 15, height: 11, borderRadius: 3, borderWidth: 1.6, borderColor: '#173D70', justifyContent: 'center', alignItems: 'center' }}>
+                <View style={{ width: 2.5, height: 3.5, borderRadius: 1.5, backgroundColor: '#173D70' }} />
             </View>
         </View>
     );
@@ -68,12 +69,12 @@ const IconoCandadoInput = () => {
 const IconoOjoMinimalista = ({ abierto }: { abierto: boolean }) => {
     if (Platform.OS === 'web') {
         return abierto ? (
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#64748b" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#52647A" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
                 <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
                 <circle cx="12" cy="12" r="3" />
             </svg>
         ) : (
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#64748b" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#52647A" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
                 <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24" />
                 <line x1="1" y1="1" x2="23" y2="23" />
             </svg>
@@ -88,12 +89,12 @@ const IconoOjoMinimalista = ({ abierto }: { abierto: boolean }) => {
                     height: 12,
                     borderRadius: 10,
                     borderWidth: 1.7,
-                    borderColor: '#64748b',
+                    borderColor: '#52647A',
                     justifyContent: 'center',
                     alignItems: 'center',
                 }}
             >
-                <View style={{ width: 5.5, height: 5.5, borderRadius: 3, backgroundColor: '#64748b' }} />
+                <View style={{ width: 5.5, height: 5.5, borderRadius: 3, backgroundColor: '#52647A' }} />
             </View>
             {!abierto && (
                 <View
@@ -101,7 +102,7 @@ const IconoOjoMinimalista = ({ abierto }: { abierto: boolean }) => {
                         position: 'absolute',
                         width: 23,
                         height: 1.8,
-                        backgroundColor: '#64748b',
+                        backgroundColor: '#52647A',
                         transform: [{ rotate: '-35deg' }],
                     }}
                 />
@@ -404,13 +405,14 @@ export const LoginScreen = ({ onLogin, iniciarConContrasena = false }: { onLogin
                                 resizeMode="contain"
                             />
                             <Text style={styles.heroSubtitle}>Sistema de Gestión de Soporte</Text>
-
-                            <Image
-                                source={require('../../../../assets/ondas-superiores.png')}
-                                style={styles.topWaveImage}
-                                resizeMode="stretch"
-                            />
+                            {/* Indicador decorativo tricolor: blanco — azul — blanco */}
+                            <View style={styles.heroTricolorRow}>
+                                <View style={styles.heroTricolorWhite} />
+                                <View style={styles.heroTricolorBlue} />
+                                <View style={styles.heroTricolorWhite} />
+                            </View>
                         </View>
+                        <OndaInstitucional posicion="arriba" variante="tricolor" />
 
                         {/* 2. TARJETA FLOTANTE DE INICIO DE SESIÓN */}
                         <View style={styles.cardWrapper}>
@@ -541,10 +543,10 @@ export const LoginScreen = ({ onLogin, iniciarConContrasena = false }: { onLogin
                                         disabled={cargando}
                                         activeOpacity={0.8}
                                     >
-                                        {cargando && metodoCargando === 'biometrico' ? <ActivityIndicator color="#1d5bbf" /> : (
+                                        {cargando && metodoCargando === 'biometrico' ? <ActivityIndicator color="#173D70" /> : (
                                             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
                                                 {tipoBiometria !== 'generico' && (
-                                                    <AppIcon name={tipoBiometria === 'faceid' ? 'face-id' : 'fingerprint'} size={18} color="#1d4ed8" />
+                                                    <AppIcon name={tipoBiometria === 'faceid' ? 'face-id' : 'fingerprint'} size={18} color="#173D70" />
                                                 )}
                                                 <Text style={styles.biometricButtonText}>{textosBiometria.botonManual}</Text>
                                             </View>
@@ -592,11 +594,11 @@ export const LoginScreen = ({ onLogin, iniciarConContrasena = false }: { onLogin
                         </View>
                     </View>
 
-                    {/* 3. PIE CON LOGO SigHov2 (4.jpeg) + "móvil" */}
+                    {/* 3. PIE CON LOGO SigHov2 (fondo transparente) + "móvil" */}
                     <View style={styles.footerBrandContainer}>
                         <View style={{ alignItems: 'flex-end' }}>
                             <Image
-                                source={require('../../../../assets/4.jpeg')}
+                                source={require('../../../../assets/sigho-logo-transparent.png')}
                                 style={styles.sighoLogo}
                                 resizeMode="contain"
                             />
@@ -604,14 +606,8 @@ export const LoginScreen = ({ onLogin, iniciarConContrasena = false }: { onLogin
                         </View>
                     </View>
 
-                    {/* 4. FORMAS ONDULADAS CELESTES EN LA PARTE INFERIOR (debajo del logotipo SigHov2) */}
-                    <View style={styles.bottomWavesContainer} pointerEvents="none">
-                        <Image
-                            source={require('../../../../assets/ondas-inferiores.png')}
-                            style={styles.bottomWaveImage}
-                            resizeMode="stretch"
-                        />
-                    </View>
+                    {/* 4. ONDA TRICOLOR INSTITUCIONAL EN LA PARTE INFERIOR */}
+                    <OndaInstitucional posicion="abajo" variante="tricolor" />
                 </ScrollView>
             </KeyboardAvoidingView>
         </View>
@@ -621,19 +617,19 @@ export const LoginScreen = ({ onLogin, iniciarConContrasena = false }: { onLogin
 const styles = StyleSheet.create({
     root: {
         flex: 1,
-        backgroundColor: '#f8fafc',
+        backgroundColor: theme.colors.background,
     },
     scrollContent: {
         flexGrow: 1,
         justifyContent: 'space-between',
-        backgroundColor: '#f8fafc',
+        backgroundColor: theme.colors.background,
     },
 
-    // CABECERA AZUL INSTITUCIONAL
+    // CABECERA ROJO INSTITUCIONAL SSU CON ONDA TRICOLOR
     heroHeader: {
-        backgroundColor: '#164a96',
-        paddingTop: Platform.OS === 'web' ? 38 : 54,
-        paddingBottom: 66,
+        backgroundColor: theme.colors.activeRed,
+        paddingTop: Platform.OS === 'web' ? 32 : 48,
+        paddingBottom: 32,
         alignItems: 'center',
         justifyContent: 'center',
         position: 'relative',
@@ -644,7 +640,7 @@ const styles = StyleSheet.create({
         width: 280,
         height: 280,
         borderRadius: 140,
-        backgroundColor: 'rgba(255, 255, 255, 0.05)',
+        backgroundColor: 'rgba(255, 255, 255, 0.06)',
         top: -80,
         left: -60,
     },
@@ -653,7 +649,7 @@ const styles = StyleSheet.create({
         width: 240,
         height: 240,
         borderRadius: 120,
-        backgroundColor: 'rgba(56, 189, 248, 0.09)',
+        backgroundColor: 'rgba(255, 255, 255, 0.05)',
         bottom: -50,
         right: -40,
     },
@@ -662,25 +658,43 @@ const styles = StyleSheet.create({
         height: 82,
     },
     heroSubtitle: {
-        color: '#e0f2fe',
+        color: '#FFFFFF',
         fontSize: 13,
         fontWeight: '600',
         marginTop: 6,
         letterSpacing: 0.3,
     },
+    heroTricolorRow: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 6,
+        marginTop: 12,
+    },
+    heroTricolorWhite: {
+        width: 20,
+        height: 4,
+        borderRadius: 2,
+        backgroundColor: '#FFFFFF',
+    },
+    heroTricolorBlue: {
+        width: 28,
+        height: 4,
+        borderRadius: 2,
+        backgroundColor: theme.colors.primary,
+    },
     topWaveImage: {
         position: 'absolute',
-        bottom: -2,
+        bottom: -1,
         left: 0,
         right: 0,
         width: '100%',
-        height: 54,
+        height: 30,
     },
 
     // TARJETA CENTRAL
     cardWrapper: {
         paddingHorizontal: 20,
-        marginTop: -22,
+        marginTop: -12,
         zIndex: 5,
     },
     card: {
@@ -688,7 +702,7 @@ const styles = StyleSheet.create({
         width: '100%',
         maxWidth: 430,
         alignSelf: 'center',
-        borderRadius: 20,
+        borderRadius: 24,
         paddingHorizontal: 22,
         paddingVertical: 24,
         elevation: 6,
@@ -702,12 +716,12 @@ const styles = StyleSheet.create({
     cardTitle: {
         fontSize: 19,
         fontWeight: 'bold',
-        color: '#0f294a',
+        color: '#25364D',
         textAlign: 'center',
     },
     cardSubtitle: {
         fontSize: 12.5,
-        color: '#64748b',
+        color: '#52647A',
         textAlign: 'center',
         marginTop: 4,
         marginBottom: 20,
@@ -733,7 +747,7 @@ const styles = StyleSheet.create({
         lineHeight: 64,
     },
     biometricHint: {
-        color: '#64748b',
+        color: '#52647A',
         textAlign: 'center',
         fontSize: 13,
         marginBottom: 8,
@@ -757,13 +771,13 @@ const styles = StyleSheet.create({
         fontSize: 13,
     },
 
-    // INPUTS EN FORMA DE PÍLDORA
+    // INPUTS EN FORMA DE PÍLDORA SUAVE
     pillInputWrapper: {
         flexDirection: 'row',
         alignItems: 'center',
         borderWidth: 1,
-        borderColor: '#cbd5e1',
-        borderRadius: 28,
+        borderColor: '#CBD5E1',
+        borderRadius: 16,
         backgroundColor: '#ffffff',
         height: 50,
         marginBottom: 14,
@@ -792,19 +806,19 @@ const styles = StyleSheet.create({
         fontWeight: 'bold',
     },
 
-    // BOTÓN INGRESAR
+    // BOTÓN INGRESAR (ROJO INSTITUCIONAL)
     loginButton: {
-        backgroundColor: '#1d5bbf',
+        backgroundColor: theme.colors.activeRed,
         height: 48,
-        borderRadius: 26,
+        borderRadius: 28,
         justifyContent: 'center',
         alignItems: 'center',
         marginTop: 4,
-        elevation: 3,
-        shadowColor: '#1d5bbf',
-        shadowOffset: { width: 0, height: 3 },
+        elevation: 4,
+        shadowColor: theme.colors.activeRed,
+        shadowOffset: { width: 0, height: 4 },
         shadowOpacity: 0.28,
-        shadowRadius: 6,
+        shadowRadius: 8,
     },
     loginButtonInner: {
         flexDirection: 'row',
@@ -818,8 +832,8 @@ const styles = StyleSheet.create({
         letterSpacing: 0.6,
     },
     biometricButton: {
-        backgroundColor: '#eff6ff',
-        borderColor: '#bfdbfe',
+        backgroundColor: theme.colors.surfaceSoft,
+        borderColor: '#BFDBFE',
         borderWidth: 1,
         height: 46,
         borderRadius: 24,
@@ -828,7 +842,7 @@ const styles = StyleSheet.create({
         marginTop: 10,
     },
     biometricButtonText: {
-        color: '#1d4ed8',
+        color: theme.colors.secondaryBlue,
         fontWeight: '700',
         fontSize: 12,
         letterSpacing: 0.2,
@@ -847,14 +861,14 @@ const styles = StyleSheet.create({
         height: 19,
         borderRadius: 4,
         borderWidth: 1.5,
-        borderColor: '#1d68d8',
+        borderColor: theme.colors.primary,
         backgroundColor: '#ffffff',
         justifyContent: 'center',
         alignItems: 'center',
         marginRight: 8,
     },
     checkboxChecked: {
-        backgroundColor: '#1d68d8',
+        backgroundColor: theme.colors.primary,
     },
     checkboxMark: {
         color: '#ffffff',
@@ -872,8 +886,9 @@ const styles = StyleSheet.create({
     footerBrandContainer: {
         alignItems: 'center',
         justifyContent: 'center',
-        marginTop: 26,
-        marginBottom: 16,
+        marginTop: 22,
+        marginBottom: 14,
+        paddingBottom: 6,
     },
     sighoLogo: {
         width: 185,

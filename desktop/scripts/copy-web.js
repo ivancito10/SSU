@@ -38,9 +38,10 @@ function validarPngMinimo256(filePath) {
 }
 
 function main() {
-  if (!fs.existsSync(sourceWebDist)) {
+  const sourceIndexHtml = path.join(sourceWebDist, 'index.html');
+  if (!fs.existsSync(sourceIndexHtml)) {
     console.error(
-      `No se encontró "${sourceWebDist}". Primero genera el build web ejecutando:\n  cd ../sigho-app && npx expo export --platform web`
+      `No se encontró "${sourceIndexHtml}" (posiblemente eas update sobrescribió sigho-app/dist con un bundle móvil).\nPrimero genera el build web ejecutando:\n  cd ../sigho-app && npx expo export --platform web`
     );
     process.exit(1);
   }

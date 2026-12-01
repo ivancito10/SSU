@@ -9,7 +9,7 @@
     "splash": {
       "image": "./assets/splash-icon.png",
       "resizeMode": "contain",
-      "backgroundColor": "#005096"
+      "backgroundColor": "#B8324B"
     },
     "ios": {
       "supportsTablet": false,
@@ -47,8 +47,8 @@
       "name": "Soporte SSU La Paz",
       "shortName": "Soporte SSU",
       "description": "Sistema de Gestión de Soporte Técnico - SSU La Paz",
-      "themeColor": "#005096",
-      "backgroundColor": "#005096",
+      "themeColor": "#B8324B",
+      "backgroundColor": "#B8324B",
       "display": "standalone",
       "startUrl": "/",
       "lang": "es"
@@ -57,13 +57,20 @@
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#005096",
+          "backgroundColor": "#B8324B",
           "image": "./assets/splash-icon.png",
           "imageWidth": 260,
           "resizeMode": "contain"
         }
       ],
-      "expo-notifications",
+      [
+        "expo-notifications",
+        {
+          "sounds": [
+            "./assets/sounds/soporte.mp3"
+          ]
+        }
+      ],
       "expo-secure-store",
       [
         "expo-local-authentication",

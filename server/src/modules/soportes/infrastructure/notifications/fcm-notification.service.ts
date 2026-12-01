@@ -95,8 +95,8 @@ export class FcmNotificationService implements NotificationServicePort {
         android: {
           priority: 'high',
           notification: {
-            channelId: 'default',
-            sound: 'default',
+            channelId: 'alertas_soporte_v2',
+            sound: 'soporte',
             priority: 'max',
             defaultVibrateTimings: true,
           },
@@ -107,7 +107,7 @@ export class FcmNotificationService implements NotificationServicePort {
           },
           payload: {
             aps: {
-              sound: 'default',
+              sound: 'soporte.mp3',
               badge: 1,
             },
           },

@@ -48,7 +48,7 @@ interface AppIconProps {
  * Iconos vectoriales limpios (0% emoticones/emojis) compatibles con Android, iOS y Web,
  * funcionando 100% sin conexión a internet y sin depender de fuentes externas.
  */
-export const AppIcon = ({ name, size = 18, color = '#164a96' }: AppIconProps) => {
+export const AppIcon = ({ name, size = 18, color = '#173D70' }: AppIconProps) => {
     if (Platform.OS === 'web') {
         const s = size;
         switch (name) {

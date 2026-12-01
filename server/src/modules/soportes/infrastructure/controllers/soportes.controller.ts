@@ -168,18 +168,61 @@ export class SoportesController {
   @Post('solicitud/:id/calificacion')
   async calificarTecnico(
     @Param('id', ParseIntPipe) idSolicitud: number,
-    @Body() body: { calificacion?: string },
+    @Body() body: { calificacion?: string; comentario?: string },
     @Req() req: any,
   ) {
     const calificacion = String(body?.calificacion || '').toUpperCase();
     if (!['MUY_BIEN', 'BIEN', 'MAL'].includes(calificacion)) {
       throw new BadRequestException('Selecciona Muy bien, Bien o Mal.');
     }
+    const comentarioLimpio = typeof body?.comentario === 'string' && body.comentario.trim()
+      ? body.comentario.trim()
+      : null;
+
     const datos = await this.soporteRepo.calificarTecnico(
       idSolicitud,
       Number(req.user?.id),
       calificacion as 'MUY_BIEN' | 'BIEN' | 'MAL',
+      comentarioLimpio,
     );
+
+    const etiquetaCalificacion =
+      calificacion === 'MUY_BIEN' ? 'Muy bien' : calificacion === 'BIEN' ? 'Bien' : 'Mal';
+    const extractoComentario = comentarioLimpio
+      ? ` — "${comentarioLimpio.length > 80 ? `${comentarioLimpio.slice(0, 77)}...` : comentarioLimpio}"`
+      : '';
+    const codigo = datos?.codigo_ticket || `#${idSolicitud}`;
+
+    void (async () => {
+      try {
+        const idsOperadores: number[] = await this.soporteRepo.obtenerIdsOperadoresActivos();
+        const idUltimoTecnico = Number(datos?.id_tecnico || 0);
+        const idsDestino = Array.from(
+          new Set([
+            ...idsOperadores.filter((id) => Number.isFinite(id) && id > 0),
+            ...(idUltimoTecnico > 0 ? [idUltimoTecnico] : []),
+          ]),
+        );
+
+        if (idsDestino.length > 0) {
+          await this.notificationService.enviarNotificacion(
+            idsDestino,
+            `Calificación recibida - ${codigo}`,
+            `El usuario calificó la atención como "${etiquetaCalificacion}"${extractoComentario}.`,
+            {
+              idSolicitud: String(idSolicitud),
+              idAsignacion: String(datos?.id_asignacion ?? ''),
+              codigoTicket: String(datos?.codigo_ticket ?? ''),
+              calificacion,
+              tipoNotificacion: 'CALIFICACION_SOPORTE',
+            },
+          );
+        }
+      } catch (e: any) {
+        console.warn('Calificación guardada, pero falló la notificación en segundo plano:', e);
+      }
+    })();
+
     return { status: 201, success: true, message: 'Gracias por calificar la atención.', data: datos };
   }
 
@@ -230,10 +273,10 @@ export class SoportesController {
 
     const mensajeAlerta = `⚠️ Insistencia: El usuario de ${ubicacion} requiere atención demorada`;
 
-    // 3. Disparamos la notificación Push + Campanita hacia los Operadores y el Técnico asignado
+    // 3. Disparamos la notificación Push + Campanita hacia los Operadores y únicamente el último Técnico asignado
     const destino = response.idsDestino?.length ? response.idsDestino : response.tokensDestino;
     if (destino && destino.length > 0) {
-      this.notificationService
+      void this.notificationService
         .enviarNotificacion(
           destino,
           `⚠️ Insistencia - Ticket ${response.codigoTicket || `#${idSolicitud}`}`,
@@ -247,7 +290,7 @@ export class SoportesController {
             tipoNotificacion: 'INSISTENCIA_SOPORTE',
           },
         )
-        .catch((e: any) => console.log('Fallo notificación push en insistencia:', e));
+        .catch((e: any) => console.warn('Fallo notificación push en insistencia:', e));
     }
 
     return {
@@ -345,6 +388,50 @@ export class SoportesController {
   ) {
     const idSoporte = req.user?.id;
     const resultado = await this.soporteRepo.ponerEnProcesoSoporte(idSolicitud, idSoporte);
+
+    const codigo = resultado?.codigoTicket || `#${idSolicitud}`;
+    const idUsuarioSolicitante = resultado?.idUsuario && !resultado?.esManual ? Number(resultado.idUsuario) : 0;
+
+    void (async () => {
+      try {
+        if (idUsuarioSolicitante > 0) {
+          await this.notificationService.enviarNotificacion(
+            idUsuarioSolicitante,
+            `Soporte en proceso - ${codigo}`,
+            `Un técnico inició la atención de tu ticket ${codigo} y está en camino.`,
+            {
+              idSolicitud: String(idSolicitud),
+              idAsignacion: String(resultado?.idAsignacion ?? ''),
+              codigoTicket: String(resultado?.codigoTicket ?? ''),
+              rolDestino: 'USUARIO',
+              tipoNotificacion: 'SOPORTE_EN_PROCESO',
+            },
+          );
+        }
+
+        const idsOperadores: number[] = await this.soporteRepo.obtenerIdsOperadoresActivos();
+        const operadoresDestino = Array.from(
+          new Set(idsOperadores.filter((id) => id > 0 && id !== idUsuarioSolicitante && id !== Number(idSoporte))),
+        );
+        if (operadoresDestino.length > 0) {
+          await this.notificationService.enviarNotificacion(
+            operadoresDestino,
+            `Atención iniciada - ${codigo}`,
+            `El técnico puso EN PROCESO el ticket ${codigo}.`,
+            {
+              idSolicitud: String(idSolicitud),
+              idAsignacion: String(resultado?.idAsignacion ?? ''),
+              codigoTicket: String(resultado?.codigoTicket ?? ''),
+              rolDestino: 'OPERADOR',
+              tipoNotificacion: 'SOPORTE_EN_PROCESO_OPERADOR',
+            },
+          );
+        }
+      } catch (e: any) {
+        console.warn('Error enviando notificación en ponerEnProceso:', e);
+      }
+    })();
+
     return {
       status: 200,
       success: true,
@@ -360,10 +447,36 @@ export class SoportesController {
     @Req() req: any,
   ) {
     const { latitud, longitud } = this.validarCoordenadas(body);
+    const idSoporte = Number(req.user?.id);
     const datos = await this.soporteRepo.registrarTecnicoEnCamino(
-      idAsignacion, Number(req.user?.id), latitud, longitud,
+      idAsignacion, idSoporte, latitud, longitud,
     );
     if (!datos) throw new BadRequestException('No se encontró una asignación activa tuya para registrar el inicio del viaje.');
+
+    const codigo = datos?.codigo_ticket || `#${datos?.id_solicitud ?? idAsignacion}`;
+    const idUsuarioSolicitante = datos?.id_usuario && !datos?.es_manual ? Number(datos.id_usuario) : 0;
+
+    void (async () => {
+      try {
+        if (idUsuarioSolicitante > 0) {
+          await this.notificationService.enviarNotificacion(
+            idUsuarioSolicitante,
+            `Técnico en camino - ${codigo}`,
+            `El técnico asignado al ticket ${codigo} ya se encuentra en camino.`,
+            {
+              idSolicitud: String(datos?.id_solicitud ?? ''),
+              idAsignacion: String(idAsignacion),
+              codigoTicket: String(datos?.codigo_ticket ?? ''),
+              rolDestino: 'USUARIO',
+              tipoNotificacion: 'TECNICO_EN_CAMINO',
+            },
+          );
+        }
+      } catch (e: any) {
+        console.warn('Error enviando notificación en registrarEnCamino:', e);
+      }
+    })();
+
     return { status: 200, success: true, message: 'Inicio del trayecto registrado.', data: datos };
   }
 
@@ -409,22 +522,48 @@ export class SoportesController {
       body.instruccionesTecnico
     );
 
-    void this.notificationService
-      .enviarNotificacion(
-        Number(body.idTecnico),
-        'Soporte reasignado',
-        `Te asignaron el ticket ${resultado?.codigoTicket || `#${idSolicitud}`}. Cambia al modo TÉCNICO para atenderlo.`,
-        {
-          idAsignacion: String(resultado?.idAsignacion ?? ''),
-          idSolicitud: String(idSolicitud),
-          codigoTicket: String(resultado?.codigoTicket ?? ''),
-          rolDestino: 'TECNICO',
-          tipoNotificacion: 'ASIGNACION_TECNICO',
-        },
-      )
-      .catch((error: any) => {
+    const idNuevoTecnico = Number(body.idTecnico);
+    const codigo = resultado?.codigoTicket || `#${idSolicitud}`;
+
+    void (async () => {
+      try {
+        if (idNuevoTecnico > 0) {
+          await this.notificationService.enviarNotificacion(
+            idNuevoTecnico,
+            'Soporte reasignado',
+            `Te asignaron el ticket ${codigo}. Cambia al modo TÉCNICO para atenderlo.`,
+            {
+              idAsignacion: String(resultado?.idAsignacion ?? ''),
+              idSolicitud: String(idSolicitud),
+              codigoTicket: String(resultado?.codigoTicket ?? ''),
+              rolDestino: 'TECNICO',
+              tipoNotificacion: 'ASIGNACION_TECNICO',
+            },
+          );
+        }
+
+        const idsOperadores: number[] = await this.soporteRepo.obtenerIdsOperadoresActivos();
+        const operadoresDestino = Array.from(
+          new Set(idsOperadores.filter((id) => id > 0 && id !== idNuevoTecnico && id !== Number(req.user?.id))),
+        );
+        if (operadoresDestino.length > 0) {
+          await this.notificationService.enviarNotificacion(
+            operadoresDestino,
+            'Ticket Reasignado',
+            `El ticket ${codigo} fue reasignado a un nuevo técnico.`,
+            {
+              idAsignacion: String(resultado?.idAsignacion ?? ''),
+              idSolicitud: String(idSolicitud),
+              codigoTicket: String(resultado?.codigoTicket ?? ''),
+              rolDestino: 'OPERADOR',
+              tipoNotificacion: 'REASIGNACION_OPERADOR',
+            },
+          );
+        }
+      } catch (error: any) {
         console.warn('Reasignación completada, pero falló la notificación en segundo plano:', error);
-      });
+      }
+    })();
 
     return {
       status: 200,

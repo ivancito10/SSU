@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { NavigationContainer } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { obtenerItem, guardarItem, eliminarItem } from '../utils/storage';
-import { View, ActivityIndicator, Platform, Alert, AppState, Image, Text } from 'react-native';
+import { View, ActivityIndicator, Platform, Alert, AppState, Image, Text, StatusBar } from 'react-native';
 import { registrarManejadorSesionExpirada, tokenJwtExpirado } from '../api/axios.config';
 import { AppAlert } from '../components/AlertaGlobalModal';
 import { theme } from '../theme/theme';
@@ -16,10 +16,11 @@ import { GestionRolesScreen } from '../../features/soportes/screens/GestionRoles
 import { SinRolScreen } from '../../features/soportes/screens/SinRolScreen';
 import { obtenerMisRoles } from '../../features/soportes/api/soporte.service';
 import * as LocalAuthentication from 'expo-local-authentication';
+import * as Location from 'expo-location';
 
 const Stack = createNativeStackNavigator();
 const STORAGE_KEY_LOGIN_BIOMETRICO = 'soporte_login_biometrico';
-const TIEMPO_INACTIVIDAD_MS = 15 * 60 * 1000; // 15 minutos sin actividad del usuario
+const TIEMPO_INACTIVIDAD_MS = 45 * 60 * 1000; // 45 minutos sin actividad del usuario
 
 export const AppNavigator = () => {
     const [cargando, setCargando] = useState(true);
@@ -47,7 +48,7 @@ export const AppNavigator = () => {
             setRolActivo(null);
             setRolesDisponibles([]);
             const msg = motivo === 'inactividad'
-                ? 'Tu sesión se cerró automáticamente por inactividad (15 minutos).'
+                ? 'Tu sesión se cerró automáticamente por inactividad (45 minutos).'
                 : 'Tu sesión ha expirado. Por favor inicia sesión nuevamente.';
             AppAlert.alert('Sesión cerrada', msg);
         } finally {
@@ -180,6 +181,27 @@ export const AppNavigator = () => {
     };
 
     useEffect(() => {
+        if (Platform.OS === 'android') {
+            (StatusBar as any).setBackgroundColor?.(
+                cargando || mostrarBienvenida ? theme.colors.activeRed : theme.colors.headerBg,
+            );
+        }
+    }, [cargando, mostrarBienvenida]);
+
+    useEffect(() => {
+        if (Platform.OS !== 'web') {
+            void (async () => {
+                try {
+                    const actual = await Location.getForegroundPermissionsAsync();
+                    if (actual.status !== 'granted') {
+                        await Location.requestForegroundPermissionsAsync();
+                    }
+                } catch (e) {
+                    console.warn('No se pudo solicitar permiso de GPS al iniciar:', e);
+                }
+            })();
+        }
+
         const timerBienvenida = setTimeout(() => {
             setMostrarBienvenida(false);
             void verificarSesion();
@@ -345,15 +367,20 @@ export const AppNavigator = () => {
 
     if (cargando || mostrarBienvenida) {
         return (
-            <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: '#005096', paddingHorizontal: 28 }}>
+            <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: theme.colors.activeRed, paddingHorizontal: 28 }}>
+                <StatusBar barStyle="light-content" />
                 <Image
                     source={require('../../../assets/7.png')}
-                    style={{ width: 240, height: 140, marginBottom: 22 }}
+                    style={{ width: 240, height: 140, marginBottom: 20 }}
                     resizeMode="contain"
                 />
-                <Text style={{ color: '#ffffff', fontSize: 17, fontWeight: '700', textAlign: 'center', marginBottom: 22 }}>
+                <Text style={{ color: '#ffffff', fontSize: 17, fontWeight: '700', textAlign: 'center', marginBottom: 12 }}>
                     Bienvenido a Soporte SSU La Paz
                 </Text>
+                <View style={{ flexDirection: 'row', width: 64, height: 4, borderRadius: 2, overflow: 'hidden', marginBottom: 24 }}>
+                    <View style={{ flex: 1, backgroundColor: '#ffffff' }} />
+                    <View style={{ flex: 1, backgroundColor: theme.colors.secondaryBlue }} />
+                </View>
                 <ActivityIndicator size="large" color="#ffffff" />
             </View>
         );
@@ -361,110 +388,111 @@ export const AppNavigator = () => {
 
     return (
         <View style={{ flex: 1 }} onTouchStartCapture={autenticado ? registrarActividadUsuario : undefined}>
-        <NavigationContainer
-            onStateChange={() => {
-                if (Platform.OS === 'web' && typeof document !== 'undefined') {
-                    // Quitamos el foco del elemento anterior para evitar el warning de aria-hidden en Web
-                    (document.activeElement as HTMLElement)?.blur?.();
-                }
-            }}
-        >
-            <Stack.Navigator screenOptions={{ headerShown: false }}>
-                {!autenticado ? (
-                    <Stack.Screen name="Login">
-                        {(props) => <LoginScreen {...props} onLogin={async () => {
-                            // Cuando el login termina, forzamos a leer el rol antes de cambiar de pantalla
-                            biometriaInicialVerificadaRef.current = true;
-                            setInicioBiometricoCancelado(false);
-                            setCargando(true);
-                            await verificarSesion();
-                        }} iniciarConContrasena={inicioBiometricoCancelado} />}
-                    </Stack.Screen>
-                ) : (
-                    <>
-                        {/* 1. Si el usuario no tiene ningún rol asignado, pantalla de espera sin acceso */}
-                        {rolActivo === 'SIN_ROL' || rolesDisponibles.length === 0 ? (
-                            <Stack.Screen name="Main">
-                                {(props) => (
-                                    <SinRolScreen
-                                        {...props}
-                                        onVerificar={() => verificarSesion(true)}
-                                        onLogout={() => {
-                                            setInicioBiometricoCancelado(false);
-                                            setAutenticado(false);
-                                            setRolActivo(null);
-                                            setRolesDisponibles([]);
-                                        }}
-                                    />
-                                )}
-                            </Stack.Screen>
-                        ) : rolActivo === 'ADMINISTRADOR' ? (
-                            <Stack.Screen name="Main">
-                                {(props) => (
-                                    <GestionRolesScreen
-                                        {...props}
-                                        rolActivo={rolActivo}
-                                        rolesDisponibles={rolesDisponibles}
-                                        onCambiarRol={cambiarRol}
-                                        onRolesActualizados={setRolesDisponibles}
-                                        onNotificacionSeleccionada={(notificacion: any) => {
-                                            const idSolicitud = Number(notificacion?.datos?.idSolicitud);
-                                            if (Number.isFinite(idSolicitud) && idSolicitud > 0) {
-                                                tipoNotificacionPendienteRef.current = notificacion?.datos?.tipoNotificacion || null;
-                                                setSolicitudDesdeNotificacion(idSolicitud);
-                                            }
-                                        }}
-                                        onLogout={() => {
-                                            setInicioBiometricoCancelado(false);
-                                            setAutenticado(false);
-                                            setRolActivo(null);
-                                            setRolesDisponibles([]);
-                                        }}
-                                    />
-                                )}
-                            </Stack.Screen>
-                        ) : (
-                            <Stack.Screen name="Main">
-                                {(props) => (
-                                    <BandejaScreen
-                                        {...props}
-                                        rolActivo={rolActivo}
-                                        rolesDisponibles={rolesDisponibles}
-                                        onCambiarRol={cambiarRol}
-                                        solicitudDesdeNotificacion={solicitudDesdeNotificacion}
-                                        onNotificacionAbierta={() => setSolicitudDesdeNotificacion(null)}
-                                        onNotificacionSeleccionada={(notificacion: any) => {
-                                            const idSolicitud = Number(notificacion?.datos?.idSolicitud);
-                                            if (Number.isFinite(idSolicitud) && idSolicitud > 0) {
-                                                tipoNotificacionPendienteRef.current = notificacion?.datos?.tipoNotificacion || null;
-                                                setSolicitudDesdeNotificacion(idSolicitud);
-                                            }
-                                        }}
-                                        onLogout={() => {
-                                            setInicioBiometricoCancelado(false);
-                                            setAutenticado(false);
-                                            setRolActivo(null);
-                                            setRolesDisponibles([]);
-                                        }}
-                                    />
-                                )}
-                            </Stack.Screen>
-                        )}
+            <StatusBar barStyle="light-content" />
+            <NavigationContainer
+                onStateChange={() => {
+                    if (Platform.OS === 'web' && typeof document !== 'undefined') {
+                        // Quitamos el foco del elemento anterior para evitar el warning de aria-hidden en Web
+                        (document.activeElement as HTMLElement)?.blur?.();
+                    }
+                }}
+            >
+                <Stack.Navigator screenOptions={{ headerShown: false }}>
+                    {!autenticado ? (
+                        <Stack.Screen name="Login">
+                            {(props) => <LoginScreen {...props} onLogin={async () => {
+                                // Cuando el login termina, forzamos a leer el rol antes de cambiar de pantalla
+                                biometriaInicialVerificadaRef.current = true;
+                                setInicioBiometricoCancelado(false);
+                                setCargando(true);
+                                await verificarSesion();
+                            }} iniciarConContrasena={inicioBiometricoCancelado} />}
+                        </Stack.Screen>
+                    ) : (
+                        <>
+                            {/* 1. Si el usuario no tiene ningún rol asignado, pantalla de espera sin acceso */}
+                            {rolActivo === 'SIN_ROL' || rolesDisponibles.length === 0 ? (
+                                <Stack.Screen name="Main">
+                                    {(props) => (
+                                        <SinRolScreen
+                                            {...props}
+                                            onVerificar={() => verificarSesion(true)}
+                                            onLogout={() => {
+                                                setInicioBiometricoCancelado(false);
+                                                setAutenticado(false);
+                                                setRolActivo(null);
+                                                setRolesDisponibles([]);
+                                            }}
+                                        />
+                                    )}
+                                </Stack.Screen>
+                            ) : rolActivo === 'ADMINISTRADOR' ? (
+                                <Stack.Screen name="Main">
+                                    {(props) => (
+                                        <GestionRolesScreen
+                                            {...props}
+                                            rolActivo={rolActivo}
+                                            rolesDisponibles={rolesDisponibles}
+                                            onCambiarRol={cambiarRol}
+                                            onRolesActualizados={setRolesDisponibles}
+                                            onNotificacionSeleccionada={(notificacion: any) => {
+                                                const idSolicitud = Number(notificacion?.datos?.idSolicitud);
+                                                if (Number.isFinite(idSolicitud) && idSolicitud > 0) {
+                                                    tipoNotificacionPendienteRef.current = notificacion?.datos?.tipoNotificacion || null;
+                                                    setSolicitudDesdeNotificacion(idSolicitud);
+                                                }
+                                            }}
+                                            onLogout={() => {
+                                                setInicioBiometricoCancelado(false);
+                                                setAutenticado(false);
+                                                setRolActivo(null);
+                                                setRolesDisponibles([]);
+                                            }}
+                                        />
+                                    )}
+                                </Stack.Screen>
+                            ) : (
+                                <Stack.Screen name="Main">
+                                    {(props) => (
+                                        <BandejaScreen
+                                            {...props}
+                                            rolActivo={rolActivo}
+                                            rolesDisponibles={rolesDisponibles}
+                                            onCambiarRol={cambiarRol}
+                                            solicitudDesdeNotificacion={solicitudDesdeNotificacion}
+                                            onNotificacionAbierta={() => setSolicitudDesdeNotificacion(null)}
+                                            onNotificacionSeleccionada={(notificacion: any) => {
+                                                const idSolicitud = Number(notificacion?.datos?.idSolicitud);
+                                                if (Number.isFinite(idSolicitud) && idSolicitud > 0) {
+                                                    tipoNotificacionPendienteRef.current = notificacion?.datos?.tipoNotificacion || null;
+                                                    setSolicitudDesdeNotificacion(idSolicitud);
+                                                }
+                                            }}
+                                            onLogout={() => {
+                                                setInicioBiometricoCancelado(false);
+                                                setAutenticado(false);
+                                                setRolActivo(null);
+                                                setRolesDisponibles([]);
+                                            }}
+                                        />
+                                    )}
+                                </Stack.Screen>
+                            )}
 
-                        <Stack.Screen
-                            name="TicketDetalle"
-                            component={TicketDetalleScreen}
-                            options={{ headerShown: false }}
-                        />
-                        <Stack.Screen
-                            name="CrearSolicitud"
-                            component={CrearSolicitudScreen}
-                            options={{ headerShown: false }}
-                        />
-                    </>
-                )}
-            </Stack.Navigator>
-        </NavigationContainer>
+                            <Stack.Screen
+                                name="TicketDetalle"
+                                component={TicketDetalleScreen}
+                                options={{ headerShown: false }}
+                            />
+                            <Stack.Screen
+                                name="CrearSolicitud"
+                                component={CrearSolicitudScreen}
+                                options={{ headerShown: false }}
+                            />
+                        </>
+                    )}
+                </Stack.Navigator>
+            </NavigationContainer>
         </View>
     );
 };
