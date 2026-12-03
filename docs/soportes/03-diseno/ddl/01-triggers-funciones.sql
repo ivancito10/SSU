@@ -9,7 +9,7 @@
 BEGIN;
 
 -- ---------------------------------------------------------------------
--- Función: administracion.generar_codigo_ticket_diario()
+-- Función: soporte.generar_codigo_ticket_diario()
 -- ---------------------------------------------------------------------
 -- Genera un código con formato SOP-YYYYMMDD-NNN usando un contador por
 -- fecha. La concurrencia se resuelve con INSERT ... ON CONFLICT sobre la
@@ -17,7 +17,7 @@ BEGIN;
 --
 -- Si la solicitud ya trae codigo_ticket no vacío, no hace nada.
 -- ---------------------------------------------------------------------
-CREATE OR REPLACE FUNCTION administracion.generar_codigo_ticket_diario()
+CREATE OR REPLACE FUNCTION soporte.generar_codigo_ticket_diario()
 RETURNS trigger
 LANGUAGE plpgsql
 AS $$
@@ -28,10 +28,10 @@ BEGIN
   IF NEW.codigo_ticket IS NULL OR BTRIM(NEW.codigo_ticket) = '' THEN
     fecha_ticket := COALESCE(NEW.created_at::date, CURRENT_DATE);
 
-    INSERT INTO administracion.soporte_contadores_diarios (fecha, ultimo_numero)
+    INSERT INTO soporte.soporte_contadores_diarios (fecha, ultimo_numero)
     VALUES (fecha_ticket, 1)
     ON CONFLICT (fecha) DO UPDATE
-      SET ultimo_numero = administracion.soporte_contadores_diarios.ultimo_numero + 1
+      SET ultimo_numero = soporte.soporte_contadores_diarios.ultimo_numero + 1
     RETURNING ultimo_numero INTO numero_ticket;
 
     NEW.codigo_ticket :=
@@ -46,12 +46,12 @@ $$;
 -- Trigger: trg_generar_codigo_ticket_diario
 -- ---------------------------------------------------------------------
 DROP TRIGGER IF EXISTS trg_generar_codigo_ticket_diario
-    ON administracion.soporte_solicitudes;
+    ON soporte.soporte_solicitudes;
 
 CREATE TRIGGER trg_generar_codigo_ticket_diario
-    BEFORE INSERT ON administracion.soporte_solicitudes
+    BEFORE INSERT ON soporte.soporte_solicitudes
     FOR EACH ROW
-    EXECUTE FUNCTION administracion.generar_codigo_ticket_diario();
+    EXECUTE FUNCTION soporte.generar_codigo_ticket_diario();
 
 COMMIT;
 
@@ -64,9 +64,9 @@ COMMIT;
 --
 -- Prueba funcional (en una transacción de prueba):
 --   BEGIN;
---   INSERT INTO administracion.soporte_solicitudes (id_usuario, codigo_ticket)
+--   INSERT INTO soporte.soporte_solicitudes (id_usuario, codigo_ticket)
 --   VALUES (<id_valido>, '');
---   SELECT codigo_ticket FROM administracion.soporte_solicitudes
---    WHERE id = currval('administracion.soporte_solicitudes_id_seq');
+--   SELECT codigo_ticket FROM soporte.soporte_solicitudes
+--    WHERE id = currval('soporte.soporte_solicitudes_id_seq');
 --   ROLLBACK;
 -- =====================================================================

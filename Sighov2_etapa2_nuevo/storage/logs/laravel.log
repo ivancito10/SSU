@@ -1017,3 +1017,19 @@ LINE 1: select count(*) as aggregate from \"enfermeria\".\"registro_iny...
 #101 C:\\Users\\TIC-HP\\SSU\\Sighov2_etapa2_nuevo\\vendor\\laravel\\framework\\src\\Illuminate\\Foundation\\resources\\server.php(16): require_once('...')
 #102 {main}
 "} 
+[2026-12-02 08:40:58] local.ERROR: Command "server" is not defined.
+
+Did you mean one of these?
+    make:observer
+    serve {"exception":"[object] (Symfony\\Component\\Console\\Exception\\CommandNotFoundException(code: 0): Command \"server\" is not defined.
+
+Did you mean one of these?
+    make:observer
+    serve at C:\\Users\\TIC-HP\\SSU\\Sighov2_etapa2_nuevo\\vendor\\symfony\\console\\Application.php:737)
+[stacktrace]
+#0 C:\\Users\\TIC-HP\\SSU\\Sighov2_etapa2_nuevo\\vendor\\symfony\\console\\Application.php(266): Symfony\\Component\\Console\\Application->find()
+#1 C:\\Users\\TIC-HP\\SSU\\Sighov2_etapa2_nuevo\\vendor\\symfony\\console\\Application.php(175): Symfony\\Component\\Console\\Application->doRun()
+#2 C:\\Users\\TIC-HP\\SSU\\Sighov2_etapa2_nuevo\\vendor\\laravel\\framework\\src\\Illuminate\\Foundation\\Console\\Kernel.php(201): Symfony\\Component\\Console\\Application->run()
+#3 C:\\Users\\TIC-HP\\SSU\\Sighov2_etapa2_nuevo\\artisan(35): Illuminate\\Foundation\\Console\\Kernel->handle()
+#4 {main}
+"} 

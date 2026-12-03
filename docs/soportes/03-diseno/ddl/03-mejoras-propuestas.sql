@@ -21,17 +21,17 @@ BEGIN;
 -- ---------------------------------------------------------------------
 
 -- Normalizar datos previos (por si hubiera valores fuera de dominio).
-UPDATE administracion.soporte_solicitudes
+UPDATE soporte.soporte_solicitudes
    SET estado = 'PENDIENTE'
  WHERE estado IS NULL
     OR estado NOT IN ('PENDIENTE','ASIGNADA','EN_PROCESO','FINALIZADA');
 
-UPDATE administracion.soporte_asignaciones
+UPDATE soporte.soporte_asignaciones
    SET estado = 'ASIGNADA'
  WHERE estado IS NULL
     OR estado NOT IN ('ASIGNADA','EN_PROCESO','DERIVADA','FINALIZADA');
 
-UPDATE administracion.soporte_asignaciones
+UPDATE soporte.soporte_asignaciones
    SET prioridad = CASE
          WHEN UPPER(prioridad) IN ('ALTA','URGENTE') THEN 'ALTA'
          WHEN UPPER(prioridad) = 'BAJA'              THEN 'BAJA'
@@ -40,13 +40,13 @@ UPDATE administracion.soporte_asignaciones
  WHERE prioridad IS NULL
     OR UPPER(prioridad) NOT IN ('BAJA','MEDIA','ALTA');
 
-ALTER TABLE administracion.soporte_solicitudes
+ALTER TABLE soporte.soporte_solicitudes
     ALTER COLUMN estado SET DEFAULT 'PENDIENTE',
     ALTER COLUMN estado SET NOT NULL,
     ADD CONSTRAINT ck_soporte_solicitudes_estado
         CHECK (estado IN ('PENDIENTE','ASIGNADA','EN_PROCESO','FINALIZADA'));
 
-ALTER TABLE administracion.soporte_asignaciones
+ALTER TABLE soporte.soporte_asignaciones
     ALTER COLUMN estado SET DEFAULT 'ASIGNADA',
     ALTER COLUMN estado SET NOT NULL,
     ADD CONSTRAINT ck_soporte_asignaciones_estado
@@ -57,26 +57,26 @@ ALTER TABLE administracion.soporte_asignaciones
 
 -- Eliminar la columna muerta de la cabecera (E-01).
 -- La prioridad vive en la asignación.
-ALTER TABLE administracion.soporte_solicitudes DROP COLUMN prioridad;
+ALTER TABLE soporte.soporte_solicitudes DROP COLUMN prioridad;
 
 -- ---------------------------------------------------------------------
 -- E-03 : PK/UNIQUE y tipo de dato en soportes_usuarios_roles
 -- ---------------------------------------------------------------------
 
 -- 1. Eliminar duplicados exactos conservando la fila activa más reciente.
-DELETE FROM administracion.soportes_usuarios_roles a
- USING administracion.soportes_usuarios_roles b
+DELETE FROM soporte.soportes_usuarios_roles a
+ USING soporte.soportes_usuarios_roles b
  WHERE a.ctid < b.ctid
    AND a.id_usuario = b.id_usuario
    AND a.rol_soporte = b.rol_soporte
    AND a.estado IS NOT DISTINCT FROM b.estado;
 
 -- 2. Alinear el tipo con users.id.
-ALTER TABLE administracion.soportes_usuarios_roles
+ALTER TABLE soporte.soportes_usuarios_roles
     ALTER COLUMN id_usuario TYPE bigint;
 
 -- 3. Restricciones.
-ALTER TABLE administracion.soportes_usuarios_roles
+ALTER TABLE soporte.soportes_usuarios_roles
     ALTER COLUMN estado SET DEFAULT true,
     ALTER COLUMN estado SET NOT NULL,
     ADD CONSTRAINT ck_soportes_usuarios_roles_rol
@@ -89,43 +89,43 @@ ALTER TABLE administracion.soportes_usuarios_roles
 -- ---------------------------------------------------------------------
 -- E-04 : tamaños y nulos alineados con el código
 -- ---------------------------------------------------------------------
-ALTER TABLE administracion.soporte_solicitudes
+ALTER TABLE soporte.soporte_solicitudes
     ALTER COLUMN created_at SET NOT NULL,
     ALTER COLUMN updated_at SET NOT NULL;
 
-ALTER TABLE administracion.soporte_solicitud_items
+ALTER TABLE soporte.soporte_solicitud_items
     ALTER COLUMN descripcion SET NOT NULL,
     ALTER COLUMN created_at SET NOT NULL;
 
-ALTER TABLE administracion.soporte_asignaciones
+ALTER TABLE soporte.soporte_asignaciones
     ALTER COLUMN fecha_asignacion SET NOT NULL,
     ALTER COLUMN prioridad SET NOT NULL;
 
-ALTER TABLE administracion.soporte_archivos_actas
+ALTER TABLE soporte.soporte_archivos_actas
     ALTER COLUMN created_at SET NOT NULL;
 
 -- ---------------------------------------------------------------------
 -- E-08 : unicidad del token FCM
 -- ---------------------------------------------------------------------
 -- Limpiar tokens duplicados dejando el más reciente por usuario.
-DELETE FROM administracion.soporte_fcm_tokens a
- USING administracion.soporte_fcm_tokens b
+DELETE FROM soporte.soporte_fcm_tokens a
+ USING soporte.soporte_fcm_tokens b
  WHERE a.id < b.id
    AND a.token_dispositivo = b.token_dispositivo;
 
-ALTER TABLE administracion.soporte_fcm_tokens
+ALTER TABLE soporte.soporte_fcm_tokens
     ADD CONSTRAINT uq_soporte_fcm_tokens_token UNIQUE (token_dispositivo);
 
 -- ---------------------------------------------------------------------
 -- E-09 : FK de notificaciones
 -- ---------------------------------------------------------------------
 -- Solo si no existen huérfanas.
-DELETE FROM administracion.soporte_notificaciones n
+DELETE FROM soporte.soporte_notificaciones n
  WHERE NOT EXISTS (
    SELECT 1 FROM administracion.users u WHERE u.id = n.id_usuario
  );
 
-ALTER TABLE administracion.soporte_notificaciones
+ALTER TABLE soporte.soporte_notificaciones
     ADD CONSTRAINT fk_soporte_notificaciones_usuario
         FOREIGN KEY (id_usuario) REFERENCES administracion.users(id) ON DELETE CASCADE;
 
@@ -133,31 +133,31 @@ ALTER TABLE administracion.soporte_notificaciones
 -- E-07 : índices faltantes en claves foráneas y filtros de bandeja
 -- ---------------------------------------------------------------------
 CREATE INDEX idx_soporte_solicitudes_usuario_created
-    ON administracion.soporte_solicitudes (id_usuario, created_at DESC);
+    ON soporte.soporte_solicitudes (id_usuario, created_at DESC);
 
 CREATE INDEX idx_soporte_solicitudes_estado_created
-    ON administracion.soporte_solicitudes (estado, created_at DESC);
+    ON soporte.soporte_solicitudes (estado, created_at DESC);
 
 CREATE INDEX idx_soporte_items_solicitud
-    ON administracion.soporte_solicitud_items (id_solicitud);
+    ON soporte.soporte_solicitud_items (id_solicitud);
 
 CREATE INDEX idx_soporte_asignaciones_item
-    ON administracion.soporte_asignaciones (id_solicitud_item);
+    ON soporte.soporte_asignaciones (id_solicitud_item);
 
 CREATE INDEX idx_soporte_asignaciones_soporte_estado
-    ON administracion.soporte_asignaciones (id_soporte, estado);
+    ON soporte.soporte_asignaciones (id_soporte, estado);
 
 CREATE INDEX idx_soporte_asignaciones_estado
-    ON administracion.soporte_asignaciones (estado);
+    ON soporte.soporte_asignaciones (estado);
 
 CREATE INDEX idx_soporte_re_solicitudes_solicitud
-    ON administracion.soporte_re_solicitudes (id_solicitud);
+    ON soporte.soporte_re_solicitudes (id_solicitud);
 
 CREATE INDEX idx_soporte_reasignaciones_asignacion
-    ON administracion.soporte_reasignaciones (id_asignacion);
+    ON soporte.soporte_reasignaciones (id_asignacion);
 
 CREATE INDEX idx_soporte_actas_asignacion
-    ON administracion.soporte_archivos_actas (id_asignacion);
+    ON soporte.soporte_archivos_actas (id_asignacion);
 
 -- ---------------------------------------------------------------------
 -- E-05 : homogeneizar zonas horarias (opcional, requiere análisis)
@@ -165,7 +165,7 @@ CREATE INDEX idx_soporte_actas_asignacion
 -- Convertir las columnas operativas a timestamptz asumiendo la zona
 -- institucional. Descomentar solo tras validar la zona con el DBA.
 --
--- ALTER TABLE administracion.soporte_solicitudes
+-- ALTER TABLE soporte.soporte_solicitudes
 --     ALTER COLUMN created_at TYPE timestamptz USING created_at AT TIME ZONE 'America/La_Paz',
 --     ALTER COLUMN updated_at TYPE timestamptz USING updated_at AT TIME ZONE 'America/La_Paz';
 
@@ -178,7 +178,7 @@ CREATE INDEX idx_soporte_actas_asignacion
 -- el negocio permite varias asignaciones simultáneas por ítem.
 --
 -- CREATE UNIQUE INDEX uq_soporte_asignacion_activa_por_item
---     ON administracion.soporte_asignaciones (id_solicitud_item)
+--     ON soporte.soporte_asignaciones (id_solicitud_item)
 --     WHERE estado IN ('ASIGNADA','EN_PROCESO');
 
 COMMIT;

@@ -6,7 +6,7 @@
                 <i class="fas fa-syringe mr-2"></i> ENFERMERÍA - {{ $modoEdicion ? 'EDITAR INYECCIÓN' : 'REGISTRAR INYECCIÓN' }}
             </h7>
         </div>
-        <x-atras-button wire:click="cancelar" style="margin-left: auto; padding-right:10px;">ATRÁS</x-atras-button>
+        <x-atras-button wire:click="volver" style="margin-left: auto; padding-right:10px;">ATRÁS</x-atras-button>
     </div>
     <br>
 
@@ -22,9 +22,6 @@
                     <button type="button" class="btn {{ $tipoReceta === 'MANUAL' ? 'btn-primary font-weight-bold' : 'btn-outline-primary' }}" @if(!$modoEdicion) wire:click="setTipoReceta('MANUAL')" @elseif($tipoReceta !== 'MANUAL') disabled @endif>
                         <i class="fas fa-file-signature mr-1"></i> MANUAL FÍSICA
                     </button>
-                </div>
-                <div wire:loading wire:target="setTipoReceta" class="ml-3 text-primary font-weight-bold small">
-                    <i class="fas fa-spinner fa-spin mr-1"></i> Cargando...
                 </div>
             </div>
         </div>
@@ -91,6 +88,7 @@
                                         <th style="width: 50px;">#</th>
                                         <th>RECETA</th>
                                         <th>MEDICAMENTO INYECCIÓN</th>
+                                        <th>CONCENTRACIÓN</th>
                                         <th style="width: 220px;">VÍA PARENTERAL <span style="color: #ffb3b3;">*</span></th>
                                         <th style="width: 120px;">SELECCIONAR</th>
                                     </tr>
@@ -101,6 +99,7 @@
                                             <td style="vertical-align: middle;">{{ $idx + 1 }}</td>
                                             <td style="vertical-align: middle;"><span class="badge badge-light border">{{ $nroRecetaBusqueda }}</span></td>
                                             <td style="vertical-align: middle;" class="text-left font-weight-bold">{{ $med['nombre'] }}</td>
+                                            <td style="vertical-align: middle;" class="font-weight-bold text-secondary">{{ !empty($med['concentracion']) ? $med['concentracion'] : 'S/D' }}</td>
                                             <td style="vertical-align: middle;">
                                                 <select class="form-control form-control-sm @error('medicamentosRecetaSistema.' . $idx . '.id_via_parenteral') is-invalid @enderror" wire:model="medicamentosRecetaSistema.{{ $idx }}.id_via_parenteral">
                                                     <option value="">Seleccione vía...</option>
@@ -184,7 +183,12 @@
                         
                         <div class="col-lg-3 col-md-6 col-sm-12 col-12">
                             <label class="font-weight-bold text-dark"><i class="fas fa-hashtag mr-1"></i> NRO. RECETA: <span style="color:#cb4335;"><b>*</b></span></label>
-                            <input type="text" class="form-control input-comun @error('numeroRecetaManual') is-invalid @enderror" placeholder="Ej. 10452" wire:model="numeroRecetaManual">
+                            <input type="text"
+                                   inputmode="numeric"
+                                   oninput="this.value = this.value.replace(/[^0-9]/g, '').replace(/^0+/, '').slice(0,10);"
+                                   class="form-control input-comun @error('numeroRecetaManual') is-invalid @enderror"
+                                   placeholder="Ej. 10452"
+                                   wire:model="numeroRecetaManual">
                             @error('numeroRecetaManual') <div class="text-danger small mt-1"><b>{{ $message }}</b></div> @enderror
                         </div>
                         
@@ -220,7 +224,12 @@
                         
                         <div class="col-lg-2 col-md-4 col-sm-6 col-12">
                             <label class="font-weight-bold text-dark"><i class="fas fa-sort-numeric-up-alt mr-1"></i> CANTIDAD: <span style="color:#cb4335;"><b>*</b></span></label>
-                            <input type="number" min="1" class="form-control input-comun @error('cantidadManual') is-invalid @enderror" wire:model="cantidadManual">
+                            <input type="text"
+                                   inputmode="numeric"
+                                   oninput="this.value = this.value.replace(/[^0-9]/g, '').replace(/^0+/, '').slice(0,4);"
+                                   placeholder="Ej. 1"
+                                   class="form-control input-comun @error('cantidadManual') is-invalid @enderror"
+                                   wire:model="cantidadManual">
                             @error('cantidadManual') <div class="text-danger small mt-1"><b>{{ $message }}</b></div> @enderror
                         </div>
                         
@@ -258,11 +267,12 @@
                 <table class="table tabla-azul-oscuro">
                     <thead>
                         <tr>
-                            <th style="width: 5%; vertical-align: middle;">#</th>
-                            <th style="width: 10%; vertical-align: middle;"># RECETA</th>
-                            <th style="width: 15%; vertical-align: middle;">CÓDIGO MEDICAMENTO</th>
-                            <th style="width: 25%; vertical-align: middle;">VÍA PARENTERAL</th>
-                            <th style="width: 35%; vertical-align: middle;">INYECCIÓN MEDICAMENTO</th>
+                            <th style="width: 4%; vertical-align: middle;">#</th>
+                            <th style="width: 9%; vertical-align: middle;"># RECETA</th>
+                            <th style="width: 13%; vertical-align: middle;">CÓDIGO MEDICAMENTO</th>
+                            <th style="width: 18%; vertical-align: middle;">VÍA PARENTERAL</th>
+                            <th style="width: 28%; vertical-align: middle;">INYECCIÓN MEDICAMENTO</th>
+                            <th style="width: 18%; vertical-align: middle;">CONCENTRACIÓN</th>
                             <th style="width: 10%; vertical-align: middle;">OPCIONES</th>
                         </tr>
                     </thead>
@@ -278,13 +288,14 @@
                                 </td>
                                 <td style="vertical-align: middle;" class="font-weight-bold text-dark">{{ $item['via_parenteral_nombre'] }}</td>
                                 <td style="vertical-align: middle; text-align: left; padding-left: 15px;" class="font-weight-bold text-secondary">{{ $item['medicamento_nombre'] }}</td>
+                                <td style="vertical-align: middle;" class="font-weight-bold text-secondary">{{ !empty($item['concentracion']) ? $item['concentracion'] : 'S/D' }}</td>
                                 <td style="vertical-align: middle;" class="text-center">
                                     <x-eliminar-button wire:click="quitarInyeccion({{ $k }})"></x-eliminar-button>
                                 </td>
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="6" class="py-4 text-muted" style="background-color: #ffffff;">
+                                <td colspan="7" class="py-4 text-muted" style="background-color: #ffffff;">
                                     <i class="fas fa-info-circle text-info mr-1"></i><em>Ningún elemento seleccionado.</em>
                                 </td>
                             </tr>
@@ -418,6 +429,10 @@
     @include('livewire.enfermeria.inyectables.modalPersonasLista')
     @include('livewire.enfermeria.inyectables.modalEspecialistasLista')
     @include('livewire.enfermeria.inyectables.modalMedicamentosLista')
+
+    <div wire:loading wire:target="setTipoReceta,buscarRecetaSistema,agregarInyeccionSistema,agregarInyeccionManual,quitarInyeccion,guardarAtencion,abrirModalPacientes,abrirModalEspecialistas,abrirModalMedicamentos,volver,cancelar,pacienteSeleccionado,especialistaSeleccionado,medicamentoInyectableSeleccionado">
+        <x-cargando-dos />
+    </div>
 
     {{-- SCRIPTS --}}
     <script>

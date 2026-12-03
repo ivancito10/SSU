@@ -1,0 +1,3 @@
+<button wire:click="$dispatch(&#039;cambiar_estado_manual&#039;, JSON.parse(&#039;{\u0022id\u0022:1}&#039;))" class="btn btn-green" title="HABILITAR MANUAL"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-check-lg" viewBox="0 0 16 16">
+                        <path d="M12.736 3.97a.733.733 0 0 1 1.047 0c.286.289.29.756.01 1.05L7.88 12.01a.733.733 0 0 1-1.065.02L3.217 8.384a.757.757 0 0 1 0-1.06.733.733 0 0 1 1.047 0l3.052 3.093 5.4-6.425z"/>
+                        </svg></button><?php /**PATH C:\Users\TIC-HP\SSU\SIGHOV2_dev\storage\framework\views/4520126b2fdee66d5481308bc161f386.blade.php ENDPATH**/ ?>

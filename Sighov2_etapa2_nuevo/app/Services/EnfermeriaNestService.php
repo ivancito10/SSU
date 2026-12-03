@@ -50,7 +50,25 @@ class EnfermeriaNestService
 
             if ($response->successful()) {
                 $body = $response->json();
-                return isset($body['data']) && is_array($body['data']) ? $body['data'] : $body;
+                if (!is_array($body)) {
+                    return null;
+                }
+                if (isset($body['especialista']) && is_array($body['especialista'])) {
+                    return $body['especialista'];
+                }
+                if (isset($body['data']['especialista']) && is_array($body['data']['especialista'])) {
+                    return $body['data']['especialista'];
+                }
+                if (isset($body['datos']['especialista']) && is_array($body['datos']['especialista'])) {
+                    return $body['datos']['especialista'];
+                }
+                if (isset($body['data']) && is_array($body['data'])) {
+                    return $body['data'];
+                }
+                if (isset($body['datos']) && is_array($body['datos'])) {
+                    return $body['datos'];
+                }
+                return $body;
             }
 
             Log::warning("EnfermeriaNestService: HTTP {$response->status()} en paciente #{$idPersona}");
@@ -187,12 +205,87 @@ class EnfermeriaNestService
 
             if ($response->successful()) {
                 $body = $response->json();
-                return isset($body['data']) && is_array($body['data']) ? $body['data'] : $body;
+                if (!is_array($body)) {
+                    return null;
+                }
+                if (isset($body['especialista']) && is_array($body['especialista'])) {
+                    return $body['especialista'];
+                }
+                if (isset($body['data']['especialista']) && is_array($body['data']['especialista'])) {
+                    return $body['data']['especialista'];
+                }
+                if (isset($body['datos']['especialista']) && is_array($body['datos']['especialista'])) {
+                    return $body['datos']['especialista'];
+                }
+                if (isset($body['data']) && is_array($body['data'])) {
+                    return $body['data'];
+                }
+                if (isset($body['datos']) && is_array($body['datos'])) {
+                    return $body['datos'];
+                }
+                return $body;
             }
         } catch (\Throwable $e) {
             Log::warning("Error al consultar especialista #{$idEspecialista} en Nest: " . $e->getMessage());
         }
 
         return null;
+    }
+
+    /**
+     * Consulta por lote en NestJS (esquema afiliacion) si cada id_persona es Rentista Titular (A) o Beneficiario (B).
+     */
+    public function obtenerEstadoRentistas(array $idsPersonas): array
+    {
+        $ids = array_values(array_unique(array_filter(array_map('intval', $idsPersonas), fn ($id) => $id > 0)));
+        if (empty($ids)) {
+            return [];
+        }
+
+        try {
+            $token = $this->getToken();
+            $http = Http::withoutVerifying()
+                ->acceptJson()
+                ->timeout(8);
+
+            if ($token !== '') {
+                $http = $http->withToken($token);
+            }
+
+            $response = $http->post("{$this->baseUrl}/pacientes/verificar-rentistas", [
+                'idsPersonas' => $ids,
+            ]);
+
+            if ($response->status() === 401) {
+                session()->forget('nest_access_token');
+                return [];
+            }
+
+            if (!$response->successful()) {
+                Log::warning("EnfermeriaNestService: HTTP {$response->status()} en verificar-rentistas");
+                return [];
+            }
+
+            $body = $response->json();
+            $items = (isset($body['data']) && is_array($body['data']))
+                ? $body['data']
+                : (is_array($body) ? $body : []);
+
+            $mapa = [];
+            foreach ($items as $item) {
+                if (is_array($item) && !empty($item['idPersona'])) {
+                    $mapa[(int) $item['idPersona']] = [
+                        'esRentistaA'  => (bool) ($item['esRentistaA'] ?? false),
+                        'esRentistaB'  => (bool) ($item['esRentistaB'] ?? false),
+                        'tipoRentista' => $item['tipoRentista'] ?? null,
+                    ];
+                }
+            }
+
+            return $mapa;
+        } catch (\Throwable $e) {
+            Log::warning('EnfermeriaNestService: error consultando rentistas en NestJS: ' . $e->getMessage());
+            return [];
+        }
     }
 }

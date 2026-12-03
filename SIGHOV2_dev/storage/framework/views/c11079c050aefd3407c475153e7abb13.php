@@ -3,10 +3,27 @@
         <h4 style="color:#212f3c; margin: 0; text-transform: uppercase;">
             ADMINISTRACIÓN - <b>MANUALES DEL SISTEMA (PDF)</b>
         </h4>
-        <button type="button" class="btn btn-outline-success font-weight-bold" style="padding: 6px 14px;"
-            onclick="$('#registrarManualModal').modal('show')" title="SUBIR MANUAL PDF">
-            <i class="fas fa-plus-square mr-1"></i> <b>REGISTRAR</b>
-        </button>
+        <?php if (isset($component)) { $__componentOriginal8be5f430792e886e5793ea4976d1d50c = $component; } ?>
+<?php if (isset($attributes)) { $__attributesOriginal8be5f430792e886e5793ea4976d1d50c = $attributes; } ?>
+<?php $component = App\View\Components\AgregarButton::resolve([] + (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag ? (array) $attributes->getIterator() : [])); ?>
+<?php $component->withName('agregar-button'); ?>
+<?php if ($component->shouldRender()): ?>
+<?php $__env->startComponent($component->resolveView(), $component->data()); ?>
+<?php if (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag && $constructor = (new ReflectionClass(App\View\Components\AgregarButton::class))->getConstructor()): ?>
+<?php $attributes = $attributes->except(collect($constructor->getParameters())->map->getName()->all()); ?>
+<?php endif; ?>
+<?php $component->withAttributes(['onclick' => '$(\'#registrarManualModal\').modal(\'show\')','title' => 'SUBIR MANUAL PDF']); ?>
+            REGISTRAR
+         <?php echo $__env->renderComponent(); ?>
+<?php endif; ?>
+<?php if (isset($__attributesOriginal8be5f430792e886e5793ea4976d1d50c)): ?>
+<?php $attributes = $__attributesOriginal8be5f430792e886e5793ea4976d1d50c; ?>
+<?php unset($__attributesOriginal8be5f430792e886e5793ea4976d1d50c); ?>
+<?php endif; ?>
+<?php if (isset($__componentOriginal8be5f430792e886e5793ea4976d1d50c)): ?>
+<?php $component = $__componentOriginal8be5f430792e886e5793ea4976d1d50c; ?>
+<?php unset($__componentOriginal8be5f430792e886e5793ea4976d1d50c); ?>
+<?php endif; ?>
     </div>
 
     <div class="row">

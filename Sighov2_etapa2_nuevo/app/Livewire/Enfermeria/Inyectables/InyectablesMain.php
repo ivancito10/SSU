@@ -37,14 +37,18 @@ class InyectablesMain extends Component
     public function exportarExcel()
     {
         $this->validate([
-            'reporteFechaInicio' => 'nullable|date',
-            'reporteFechaFin'    => 'nullable|date|after_or_equal:reporteFechaInicio',
+            'reporteFechaInicio' => 'required|date',
+            'reporteFechaFin'    => 'required|date|after_or_equal:reporteFechaInicio',
             'reporteEstado'      => 'required|in:TODOS,ACTIVOS,ANULADOS',
         ], [
+            'reporteFechaInicio.required'    => 'Debe seleccionar la fecha desde.',
+            'reporteFechaInicio.date'        => 'Ingrese una fecha desde válida.',
+            'reporteFechaFin.required'       => 'Debe seleccionar la fecha hasta.',
+            'reporteFechaFin.date'           => 'Ingrese una fecha hasta válida.',
             'reporteFechaFin.after_or_equal' => 'La fecha hasta debe ser mayor o igual a la fecha desde.',
         ]);
 
-        // 1. Datos de Etapa 2
+        // 1. Datos de Etapa 2 (orden ascendente)
         $query = RegistroInyeccion::with([
             'receta',
             'recetaManual',
@@ -52,7 +56,7 @@ class InyectablesMain extends Component
             'procedimiento',
             'viaParenteral',
             'usuarioCreador',
-        ])->orderBy('id', 'desc');
+        ])->orderBy('id', 'asc');
 
         if ($this->reporteFechaInicio) {
             $query->whereDate('created_at', '>=', $this->reporteFechaInicio);
@@ -103,7 +107,20 @@ class InyectablesMain extends Component
                 'sexo'              => mb_strtoupper(trim((string) ($p['sexo'] ?? ''))),
                 'tipo_asegurado'    => mb_strtoupper(trim((string) ($p['tipoAsegurado'] ?? ''))),
                 'id_tipo_asegurado' => $p['idTipoAsegurado'] ?? null,
+                'esRentistaA'       => false,
+                'esRentistaB'       => false,
             ];
+        }
+
+        // 2B. Verificar en un solo lote (esquema afiliacion en NestJS) qué pacientes son RENTISTA A (Titular) o B (Beneficiario)
+        $idsPersonasUnicos = $registros->pluck('id_persona')->unique()->filter()->values()->all();
+        $mapaRentistas = $nestService->obtenerEstadoRentistas($idsPersonasUnicos);
+        foreach ($idsPersonasUnicos as $idPersona) {
+            $idInt = (int) $idPersona;
+            if (isset($pacientes[$idInt])) {
+                $pacientes[$idInt]['esRentistaA'] = (bool) ($mapaRentistas[$idInt]['esRentistaA'] ?? false);
+                $pacientes[$idInt]['esRentistaB'] = (bool) ($mapaRentistas[$idInt]['esRentistaB'] ?? false);
+            }
         }
 
         $idsEspecialistas = $registros->map(function ($r) {
@@ -120,7 +137,17 @@ class InyectablesMain extends Component
             } catch (\Throwable $e) {
                 \Illuminate\Support\Facades\Log::warning("Reporte inyecciones: especialista {$idEsp} " . $e->getMessage());
             }
-            $nomEsp = trim((string) ($esp['nombreCompleto'] ?? $esp['nombre'] ?? "ESPECIALISTA #{$idEsp}"));
+            $nomPartes = trim(implode(' ', array_filter([
+                $esp['nombres'] ?? '',
+                $esp['primerApellido'] ?? '',
+                $esp['segundoApellido'] ?? '',
+            ])));
+            $nomEsp = trim((string) (
+                $esp['nombreCompleto']
+                ?? $esp['nombre_completo']
+                ?? $esp['nombre']
+                ?? ($nomPartes !== '' ? $nomPartes : "ESPECIALISTA #{$idEsp}")
+            ));
             $especialistas[$idEsp] = mb_strtoupper($nomEsp);
         }
 
@@ -137,12 +164,14 @@ class InyectablesMain extends Component
             ];
 
             // Sexo (G=M, H=F)
-            $sexoM = in_array($pac['sexo'], ['M', 'MASCULINO', 'HOMBRE'], true) ? 1 : '';
-            $sexoF = in_array($pac['sexo'], ['F', 'FEMENINO', 'MUJER'], true) ? 1 : '';
+            $sexoM = in_array($pac['sexo'], ['M', 'MASCULINO', 'HOMBRE'], true) ? 'X' : '';
+            $sexoF = in_array($pac['sexo'], ['F', 'FEMENINO', 'MUJER'], true) ? 'X' : '';
 
             // Tipo de asegurado (I=ACTIVOS A, J=ACTIVOS B, K=RENTISTA A, L=RENTISTA B, AE=SSUE, AF=INTERIOR)
             $tipo = $pac['tipo_asegurado'];
             $idTipo = (int) ($pac['id_tipo_asegurado'] ?? 0);
+            $esRentistaA = !empty($pac['esRentistaA']);
+            $esRentistaB = !$esRentistaA && !empty($pac['esRentistaB']);
 
             $activoA   = '';
             $activoB   = '';
@@ -152,19 +181,23 @@ class InyectablesMain extends Component
             $interior  = '';
 
             if ($idTipo === 11 || str_contains($tipo, 'ESTUDIANTE') || str_contains($tipo, 'SSUE')) {
-                $ssue = 1;
+                $ssue = 'X';
             } elseif (in_array($idTipo, [9, 10], true) || str_contains($tipo, 'INTERIOR')) {
-                $interior = 1;
+                $interior = 'X';
+            } elseif ($esRentistaA) {
+                $rentistaA = 'X';
+            } elseif ($esRentistaB) {
+                $rentistaB = 'X';
             } elseif (str_contains($tipo, 'RENTISTA')) {
                 if (str_contains($tipo, 'BENEFICIARIO')) {
-                    $rentistaB = 1;
+                    $rentistaB = 'X';
                 } else {
-                    $rentistaA = 1;
+                    $rentistaA = 'X';
                 }
             } elseif (str_contains($tipo, 'BENEFICIARIO')) {
-                $activoB = 1;
+                $activoB = 'X';
             } elseif (str_contains($tipo, 'TITULAR') || str_contains($tipo, 'ACTIVO')) {
-                $activoA = 1;
+                $activoA = 'X';
             }
 
             // Vía parenteral (M=IM, N=IV, O=SC, P=VENOCLISIS) y medicamentos (AC=TRATAMIENTO)
@@ -186,30 +219,30 @@ class InyectablesMain extends Component
             }
             foreach ($viasNombres as $vn) {
                 if (str_contains($vn, 'intramuscular') || $vn === 'im') {
-                    $viaIM = 1;
+                    $viaIM = 'X';
                 } elseif (str_contains($vn, 'intravenosa') || $vn === 'iv') {
-                    $viaIV = 1;
+                    $viaIV = 'X';
                 } elseif (str_contains($vn, 'subcut')) {
-                    $viaSC = 1;
+                    $viaSC = 'X';
                 } elseif (str_contains($vn, 'venoclisis') || str_contains($vn, 'infusi')) {
-                    $viaVeno = 1;
+                    $viaVeno = 'X';
                 }
             }
 
             // Procedimientos (Q..AB)
             $proc = $r->procedimiento;
-            $curacionP   = ($proc && $proc->curacion_plana) ? 1 : '';
-            $curacionI   = ($proc && $proc->curacion_infectada) ? 1 : '';
-            $oxigeno     = ($proc && $proc->oxigenoterapia) ? 1 : '';
-            $retiroPtos  = ($proc && $proc->retiro_puntos) ? 1 : '';
-            $sensib      = ($proc && $proc->prueba_sensibilidad) ? 1 : '';
-            $sangria     = ($proc && $proc->sangria) ? 1 : '';
-            $signosVit   = ($proc && $proc->signos_vitales) ? 1 : '';
-            $txVo        = ($proc && $proc->tx_vo) ? 1 : '';
-            $orientacion = ($proc && $proc->orientacion_salud) ? 1 : '';
-            $vendajes    = ($proc && $proc->vendajes) ? 1 : '';
-            $nebuliz     = ($proc && $proc->nebulizacion) ? 1 : '';
-            $otros       = ($proc && !empty($proc->otros)) ? 1 : '';
+            $curacionP   = ($proc && $proc->curacion_plana) ? 'X' : '';
+            $curacionI   = ($proc && $proc->curacion_infectada) ? 'X' : '';
+            $oxigeno     = ($proc && $proc->oxigenoterapia) ? 'X' : '';
+            $retiroPtos  = ($proc && $proc->retiro_puntos) ? 'X' : '';
+            $sensib      = ($proc && $proc->prueba_sensibilidad) ? 'X' : '';
+            $sangria     = ($proc && $proc->sangria) ? 'X' : '';
+            $signosVit   = ($proc && $proc->signos_vitales) ? 'X' : '';
+            $txVo        = ($proc && $proc->tx_vo) ? 'X' : '';
+            $orientacion = ($proc && $proc->orientacion_salud) ? 'X' : '';
+            $vendajes    = ($proc && $proc->vendajes) ? 'X' : '';
+            $nebuliz     = ($proc && $proc->nebulizacion) ? 'X' : '';
+            $otros       = ($proc && !empty($proc->otros)) ? 'X' : '';
 
             $idEspReg = optional($r->recetaManual)->id_especialista
                 ?: optional($r->receta)->id_especialista
@@ -345,8 +378,9 @@ class InyectablesMain extends Component
             'nro_receta'     => optional($registro->receta)->nro_receta ?? optional($registro->recetaManual)->numero_receta ?? ($registro->id_receta ?? 'S/N (Manual)'),
             'medicamentos'   => $registro->medicamentos->map(function ($med) {
                 return [
-                    'nombre'      => optional($med->medicamento)->nombre ?? "Medicamento #{$med->id_medicamento}",
-                    'observacion' => $med->observacion ?: 'Sin observaciones',
+                    'nombre'        => optional($med->medicamento)->nombre ?? "Medicamento #{$med->id_medicamento}",
+                    'concentracion' => optional($med->medicamento)->concentracion ?: 'S/D',
+                    'observacion'   => $med->observacion ?: 'Sin observaciones',
                 ];
             })->toArray(),
             'procedimiento'  => $registro->procedimiento ? [
@@ -356,6 +390,13 @@ class InyectablesMain extends Component
                 'retiro_puntos'        => (bool) $registro->procedimiento->retiro_puntos,
                 'prueba_sensibilidad'  => (bool) $registro->procedimiento->prueba_sensibilidad,
                 'sangria'              => (bool) $registro->procedimiento->sangria,
+                'signos_vitales'       => (bool) $registro->procedimiento->signos_vitales,
+                'tx_vo'                => (bool) $registro->procedimiento->tx_vo,
+                'orientacion_salud'    => (bool) $registro->procedimiento->orientacion_salud,
+                'vendajes'             => (bool) $registro->procedimiento->vendajes,
+                'nebulizacion'         => (bool) $registro->procedimiento->nebulizacion,
+                'otros'                => !empty($registro->procedimiento->otros),
+                'otros_detalle'        => $registro->procedimiento->otros ?: null,
                 'observaciones'        => $registro->procedimiento->observaciones ?: 'Ninguna',
             ] : null,
             'user_crea'      => $registro->usuarioCreador?->name ?: 'SIN DATO',

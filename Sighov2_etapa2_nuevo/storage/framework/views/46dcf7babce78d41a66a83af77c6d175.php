@@ -85,6 +85,29 @@ if (isset($__slots)) unset($__slots);
         <?php echo $__env->make('livewire.enfermeria.inyectables.modalReporteExcel', \Illuminate\Support\Arr::except(get_defined_vars(), ['__data', '__path']))->render(); ?>
     <?php endif; ?>
 
+    <div wire:loading>
+        <?php if (isset($component)) { $__componentOriginal4ecd79f71a8361a29327da669d3faedc = $component; } ?>
+<?php if (isset($attributes)) { $__attributesOriginal4ecd79f71a8361a29327da669d3faedc = $attributes; } ?>
+<?php $component = App\View\Components\CargandoDos::resolve([] + (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag ? (array) $attributes->getIterator() : [])); ?>
+<?php $component->withName('cargando-dos'); ?>
+<?php if ($component->shouldRender()): ?>
+<?php $__env->startComponent($component->resolveView(), $component->data()); ?>
+<?php if (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag && $constructor = (new ReflectionClass(App\View\Components\CargandoDos::class))->getConstructor()): ?>
+<?php $attributes = $attributes->except(collect($constructor->getParameters())->map->getName()->all()); ?>
+<?php endif; ?>
+<?php $component->withAttributes([]); ?>
+<?php echo $__env->renderComponent(); ?>
+<?php endif; ?>
+<?php if (isset($__attributesOriginal4ecd79f71a8361a29327da669d3faedc)): ?>
+<?php $attributes = $__attributesOriginal4ecd79f71a8361a29327da669d3faedc; ?>
+<?php unset($__attributesOriginal4ecd79f71a8361a29327da669d3faedc); ?>
+<?php endif; ?>
+<?php if (isset($__componentOriginal4ecd79f71a8361a29327da669d3faedc)): ?>
+<?php $component = $__componentOriginal4ecd79f71a8361a29327da669d3faedc; ?>
+<?php unset($__componentOriginal4ecd79f71a8361a29327da669d3faedc); ?>
+<?php endif; ?>
+    </div>
+
     <!-- Scripts de SweetAlert2 -->
     <script>
         document.addEventListener('livewire:initialized', () => {

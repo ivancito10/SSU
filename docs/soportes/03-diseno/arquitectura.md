@@ -10,7 +10,7 @@ flowchart LR
     ADM[Administrador] --> APP
 
     APP[App Soporte SSU<br/>Expo / React Native / PWA] -->|HTTPS JSON + JWT| API[API SIGHO<br/>NestJS]
-    API -->|SQL| DB[(PostgreSQL 17<br/>esquema administracion)]
+    API -->|SQL| DB[(PostgreSQL 17<br/>esquema soporte)]
     API -->|lectura/escritura| FS[(Almacenamiento local<br/>uploads/soportes)]
     API -->|push| FCM[Firebase Cloud Messaging]
     FCM -->|notificación| APP

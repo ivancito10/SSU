@@ -1,6 +1,6 @@
 <!-- este es el modal para cargar con circulos-->
-<div class="modal-backdrop fade show" style="z-index: 1040; opacity: 0.5;"></div>
-<div class="modal fade show" id="modalEspera" tabindex="-1" aria-labelledby="modalEsperaLabel" aria-hidden="true" style="display: block;">
+<div class="modal-backdrop fade show" style="z-index: 1060; opacity: 0.5;"></div>
+<div class="modal fade show" id="modalEspera" tabindex="-1" aria-labelledby="modalEsperaLabel" aria-hidden="true" style="display: block; z-index: 1065;">
     <div class="modal-dialog modal-dialog-centered modal-lg d-flex justify-content-center align-items-center">
         <div class="modal-content-animacion ">
             <div class="modal-body-animacion">

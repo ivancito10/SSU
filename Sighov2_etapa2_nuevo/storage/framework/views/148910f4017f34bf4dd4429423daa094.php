@@ -42,9 +42,6 @@
                         <i class="fas fa-file-signature mr-1"></i> MANUAL FÍSICA
                     </button>
                 </div>
-                <div wire:loading wire:target="setTipoReceta" class="ml-3 text-primary font-weight-bold small">
-                    <i class="fas fa-spinner fa-spin mr-1"></i> Cargando...
-                </div>
             </div>
         </div>
     </div>
@@ -124,6 +121,7 @@ unset($__errorArgs, $__bag); ?><!--[if ENDBLOCK]><![endif]-->
                                         <th style="width: 50px;">#</th>
                                         <th>RECETA</th>
                                         <th>MEDICAMENTO INYECCIÓN</th>
+                                        <th>CONCENTRACIÓN</th>
                                         <th style="width: 220px;">VÍA PARENTERAL <span style="color: #ffb3b3;">*</span></th>
                                         <th style="width: 120px;">SELECCIONAR</th>
                                     </tr>
@@ -134,6 +132,7 @@ unset($__errorArgs, $__bag); ?><!--[if ENDBLOCK]><![endif]-->
                                             <td style="vertical-align: middle;"><?php echo e($idx + 1); ?></td>
                                             <td style="vertical-align: middle;"><span class="badge badge-light border"><?php echo e($nroRecetaBusqueda); ?></span></td>
                                             <td style="vertical-align: middle;" class="text-left font-weight-bold"><?php echo e($med['nombre']); ?></td>
+                                            <td style="vertical-align: middle;" class="font-weight-bold text-secondary"><?php echo e(!empty($med['concentracion']) ? $med['concentracion'] : 'S/D'); ?></td>
                                             <td style="vertical-align: middle;">
                                                 <select class="form-control form-control-sm <?php $__errorArgs = ['medicamentosRecetaSistema.' . $idx . '.id_via_parenteral'];
 $__bag = $errors->getBag($__errorArgs[1] ?? 'default');
@@ -273,14 +272,19 @@ unset($__errorArgs, $__bag); ?><!--[if ENDBLOCK]><![endif]-->
                         
                         <div class="col-lg-3 col-md-6 col-sm-12 col-12">
                             <label class="font-weight-bold text-dark"><i class="fas fa-hashtag mr-1"></i> NRO. RECETA: <span style="color:#cb4335;"><b>*</b></span></label>
-                            <input type="text" class="form-control input-comun <?php $__errorArgs = ['numeroRecetaManual'];
+                            <input type="text"
+                                   inputmode="numeric"
+                                   oninput="this.value = this.value.replace(/[^0-9]/g, '').replace(/^0+/, '').slice(0,10);"
+                                   class="form-control input-comun <?php $__errorArgs = ['numeroRecetaManual'];
 $__bag = $errors->getBag($__errorArgs[1] ?? 'default');
 if ($__bag->has($__errorArgs[0])) :
 if (isset($message)) { $__messageOriginal = $message; }
 $message = $__bag->first($__errorArgs[0]); ?> is-invalid <?php unset($message);
 if (isset($__messageOriginal)) { $message = $__messageOriginal; }
 endif;
-unset($__errorArgs, $__bag); ?>" placeholder="Ej. 10452" wire:model="numeroRecetaManual">
+unset($__errorArgs, $__bag); ?>"
+                                   placeholder="Ej. 10452"
+                                   wire:model="numeroRecetaManual">
                             <!--[if BLOCK]><![endif]--><?php $__errorArgs = ['numeroRecetaManual'];
 $__bag = $errors->getBag($__errorArgs[1] ?? 'default');
 if ($__bag->has($__errorArgs[0])) :
@@ -358,14 +362,19 @@ unset($__errorArgs, $__bag); ?><!--[if ENDBLOCK]><![endif]-->
                         
                         <div class="col-lg-2 col-md-4 col-sm-6 col-12">
                             <label class="font-weight-bold text-dark"><i class="fas fa-sort-numeric-up-alt mr-1"></i> CANTIDAD: <span style="color:#cb4335;"><b>*</b></span></label>
-                            <input type="number" min="1" class="form-control input-comun <?php $__errorArgs = ['cantidadManual'];
+                            <input type="text"
+                                   inputmode="numeric"
+                                   oninput="this.value = this.value.replace(/[^0-9]/g, '').replace(/^0+/, '').slice(0,4);"
+                                   placeholder="Ej. 1"
+                                   class="form-control input-comun <?php $__errorArgs = ['cantidadManual'];
 $__bag = $errors->getBag($__errorArgs[1] ?? 'default');
 if ($__bag->has($__errorArgs[0])) :
 if (isset($message)) { $__messageOriginal = $message; }
 $message = $__bag->first($__errorArgs[0]); ?> is-invalid <?php unset($message);
 if (isset($__messageOriginal)) { $message = $__messageOriginal; }
 endif;
-unset($__errorArgs, $__bag); ?>" wire:model="cantidadManual">
+unset($__errorArgs, $__bag); ?>"
+                                   wire:model="cantidadManual">
                             <!--[if BLOCK]><![endif]--><?php $__errorArgs = ['cantidadManual'];
 $__bag = $errors->getBag($__errorArgs[1] ?? 'default');
 if ($__bag->has($__errorArgs[0])) :
@@ -442,11 +451,12 @@ unset($__errorArgs, $__bag); ?><!--[if ENDBLOCK]><![endif]-->
                 <table class="table tabla-azul-oscuro">
                     <thead>
                         <tr>
-                            <th style="width: 5%; vertical-align: middle;">#</th>
-                            <th style="width: 10%; vertical-align: middle;"># RECETA</th>
-                            <th style="width: 15%; vertical-align: middle;">CÓDIGO MEDICAMENTO</th>
-                            <th style="width: 25%; vertical-align: middle;">VÍA PARENTERAL</th>
-                            <th style="width: 35%; vertical-align: middle;">INYECCIÓN MEDICAMENTO</th>
+                            <th style="width: 4%; vertical-align: middle;">#</th>
+                            <th style="width: 9%; vertical-align: middle;"># RECETA</th>
+                            <th style="width: 13%; vertical-align: middle;">CÓDIGO MEDICAMENTO</th>
+                            <th style="width: 18%; vertical-align: middle;">VÍA PARENTERAL</th>
+                            <th style="width: 28%; vertical-align: middle;">INYECCIÓN MEDICAMENTO</th>
+                            <th style="width: 18%; vertical-align: middle;">CONCENTRACIÓN</th>
                             <th style="width: 10%; vertical-align: middle;">OPCIONES</th>
                         </tr>
                     </thead>
@@ -462,6 +472,7 @@ unset($__errorArgs, $__bag); ?><!--[if ENDBLOCK]><![endif]-->
                                 </td>
                                 <td style="vertical-align: middle;" class="font-weight-bold text-dark"><?php echo e($item['via_parenteral_nombre']); ?></td>
                                 <td style="vertical-align: middle; text-align: left; padding-left: 15px;" class="font-weight-bold text-secondary"><?php echo e($item['medicamento_nombre']); ?></td>
+                                <td style="vertical-align: middle;" class="font-weight-bold text-secondary"><?php echo e(!empty($item['concentracion']) ? $item['concentracion'] : 'S/D'); ?></td>
                                 <td style="vertical-align: middle;" class="text-center">
                                     <?php if (isset($component)) { $__componentOriginal5b0227c7f70bd0cddd7837fef9ea647d = $component; } ?>
 <?php if (isset($attributes)) { $__attributesOriginal5b0227c7f70bd0cddd7837fef9ea647d = $attributes; } ?>
@@ -486,7 +497,7 @@ unset($__errorArgs, $__bag); ?><!--[if ENDBLOCK]><![endif]-->
                             </tr>
                         <?php endforeach; $__env->popLoop(); $loop = $__env->getLastLoop(); if ($__empty_1): ?>
                             <tr>
-                                <td colspan="6" class="py-4 text-muted" style="background-color: #ffffff;">
+                                <td colspan="7" class="py-4 text-muted" style="background-color: #ffffff;">
                                     <i class="fas fa-info-circle text-info mr-1"></i><em>Ningún elemento seleccionado.</em>
                                 </td>
                             </tr>
@@ -656,6 +667,29 @@ unset($__errorArgs, $__bag); ?><!--[if ENDBLOCK]><![endif]-->
     <?php echo $__env->make('livewire.enfermeria.inyectables.modalPersonasLista', \Illuminate\Support\Arr::except(get_defined_vars(), ['__data', '__path']))->render(); ?>
     <?php echo $__env->make('livewire.enfermeria.inyectables.modalEspecialistasLista', \Illuminate\Support\Arr::except(get_defined_vars(), ['__data', '__path']))->render(); ?>
     <?php echo $__env->make('livewire.enfermeria.inyectables.modalMedicamentosLista', \Illuminate\Support\Arr::except(get_defined_vars(), ['__data', '__path']))->render(); ?>
+
+    <div wire:loading wire:target="setTipoReceta,buscarRecetaSistema,agregarInyeccionSistema,agregarInyeccionManual,quitarInyeccion,guardarAtencion,abrirModalPacientes,abrirModalEspecialistas,abrirModalMedicamentos,cancelar,pacienteSeleccionado,especialistaSeleccionado,medicamentoInyectableSeleccionado">
+        <?php if (isset($component)) { $__componentOriginal4ecd79f71a8361a29327da669d3faedc = $component; } ?>
+<?php if (isset($attributes)) { $__attributesOriginal4ecd79f71a8361a29327da669d3faedc = $attributes; } ?>
+<?php $component = App\View\Components\CargandoDos::resolve([] + (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag ? (array) $attributes->getIterator() : [])); ?>
+<?php $component->withName('cargando-dos'); ?>
+<?php if ($component->shouldRender()): ?>
+<?php $__env->startComponent($component->resolveView(), $component->data()); ?>
+<?php if (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag && $constructor = (new ReflectionClass(App\View\Components\CargandoDos::class))->getConstructor()): ?>
+<?php $attributes = $attributes->except(collect($constructor->getParameters())->map->getName()->all()); ?>
+<?php endif; ?>
+<?php $component->withAttributes([]); ?>
+<?php echo $__env->renderComponent(); ?>
+<?php endif; ?>
+<?php if (isset($__attributesOriginal4ecd79f71a8361a29327da669d3faedc)): ?>
+<?php $attributes = $__attributesOriginal4ecd79f71a8361a29327da669d3faedc; ?>
+<?php unset($__attributesOriginal4ecd79f71a8361a29327da669d3faedc); ?>
+<?php endif; ?>
+<?php if (isset($__componentOriginal4ecd79f71a8361a29327da669d3faedc)): ?>
+<?php $component = $__componentOriginal4ecd79f71a8361a29327da669d3faedc; ?>
+<?php unset($__componentOriginal4ecd79f71a8361a29327da669d3faedc); ?>
+<?php endif; ?>
+    </div>
 
     
     <script>

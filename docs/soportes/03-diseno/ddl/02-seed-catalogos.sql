@@ -18,7 +18,7 @@ BEGIN;
 -- ---------------------------------------------------------------------
 -- 1. Tipos de soporte
 -- ---------------------------------------------------------------------
-INSERT INTO administracion.soporte_tipos (id, nombre, estado, created_at, updated_at) VALUES
+INSERT INTO soporte.soporte_tipos (id, nombre, estado, created_at, updated_at) VALUES
   (1, 'Problema de Hardware',      true, '2026-11-20 10:58:05.348653', '2026-11-20 10:58:05.348653'),
   (2, 'Sistemas Institucionales',  true, '2026-11-20 10:58:05.348653', '2026-11-20 10:58:05.348653'),
   (3, 'Programas y ofimáticas',    true, '2026-11-20 10:58:05.348653', '2026-11-20 10:58:05.348653'),
@@ -26,12 +26,12 @@ INSERT INTO administracion.soporte_tipos (id, nombre, estado, created_at, update
 ON CONFLICT (id) DO NOTHING;
 
 -- Ajuste de la secuencia tras insertar ids explícitos.
-SELECT setval('administracion.soporte_tipos_id_seq', 4, true);
+SELECT setval('soporte.soporte_tipos_id_seq', 4, true);
 
 -- ---------------------------------------------------------------------
 -- 2. Opciones por tipo
 -- ---------------------------------------------------------------------
-INSERT INTO administracion.soporte_tipo_opciones
+INSERT INTO soporte.soporte_tipo_opciones
   (id, id_tipo_soporte, nombre, estado, created_at, updated_at) VALUES
   ( 1, 1, 'Monitor',              true, '2026-11-20 18:32:42.986621', '2026-11-20 18:32:42.986621'),
   ( 2, 1, 'Teclado',              true, '2026-11-20 19:03:04.457726', '2026-11-20 19:03:04.457726'),
@@ -48,7 +48,7 @@ INSERT INTO administracion.soporte_tipo_opciones
   (13, 1, 'Cpu',                  true, '2026-11-24 21:44:20.716599', '2026-11-24 21:44:20.716599')
 ON CONFLICT (id) DO NOTHING;
 
-SELECT setval('administracion.soporte_tipo_opciones_id_seq', 13, true);
+SELECT setval('soporte.soporte_tipo_opciones_id_seq', 13, true);
 
 COMMIT;
 

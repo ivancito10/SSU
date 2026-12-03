@@ -10,19 +10,21 @@
             </div>
 
             <div class="col-lg-6 col-md-6 col-sm-12 col-12 mt-2">
-                <label for="reporteFechaInicio">FECHA DESDE:</label>
+                <label for="reporteFechaInicio">FECHA DESDE: <span style="color:#cb4335;"><b>*</b></span></label>
                 <input type="date" id="reporteFechaInicio"
                     class="form-control input-comun @error('reporteFechaInicio') is-invalid @enderror"
+                    @error('reporteFechaInicio') style="border-color: #dc3545; box-shadow: 0 0 0 0.15rem rgba(220, 53, 69, 0.2);" @enderror
                     wire:model="reporteFechaInicio" max="{{ now()->format('Y-m-d') }}">
-                @error('reporteFechaInicio') <div class="text-danger small"><b>{{ $message }}</b></div> @enderror
+                @error('reporteFechaInicio') <div class="text-danger small mt-1"><b>{{ $message }}</b></div> @enderror
             </div>
 
             <div class="col-lg-6 col-md-6 col-sm-12 col-12 mt-2">
-                <label for="reporteFechaFin">FECHA HASTA:</label>
+                <label for="reporteFechaFin">FECHA HASTA: <span style="color:#cb4335;"><b>*</b></span></label>
                 <input type="date" id="reporteFechaFin"
                     class="form-control input-comun @error('reporteFechaFin') is-invalid @enderror"
+                    @error('reporteFechaFin') style="border-color: #dc3545; box-shadow: 0 0 0 0.15rem rgba(220, 53, 69, 0.2);" @enderror
                     wire:model="reporteFechaFin" max="{{ now()->format('Y-m-d') }}">
-                @error('reporteFechaFin') <div class="text-danger small"><b>{{ $message }}</b></div> @enderror
+                @error('reporteFechaFin') <div class="text-danger small mt-1"><b>{{ $message }}</b></div> @enderror
             </div>
 
             <div class="col-12 mt-2">
@@ -36,7 +38,7 @@
 
             <div class="col-12 mt-2">
                 <small class="text-muted"><i class="fas fa-info-circle mr-1"></i>
-                    Si deja las fechas vacías se exportarán todos los registros.</small>
+                    Seleccione el rango de fechas (Desde y Hasta) para generar el reporte.</small>
             </div>
         </div>
 

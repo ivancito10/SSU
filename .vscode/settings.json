@@ -1,0 +1,16 @@
+{
+    "files.associations": {
+        "**/storage/framework/cache/**": "plaintext",
+        "**/storage/framework/sessions/**": "plaintext"
+    },
+    "files.exclude": {
+        "**/storage/framework/cache/data": true,
+        "**/storage/framework/sessions": true
+    },
+    "search.exclude": {
+        "**/storage/framework/**": true
+    },
+    "files.watcherExclude": {
+        "**/storage/framework/**": true
+    }
+}

@@ -12,11 +12,17 @@ const obtenerBaseUrl = () => {
     if (API_URL_PROD) {
         return API_URL_PROD;
     }
-    // 2. Desarrollo local en Web:
-    if (Platform.OS === 'web' && typeof window !== 'undefined' && window.location?.hostname) {
+    // 2. Desarrollo local en Web (si es 127.0.0.1 o localhost, usar IP del servidor para evitar conflictos de puerto local):
+    if (
+        Platform.OS === 'web' &&
+        typeof window !== 'undefined' &&
+        window.location?.hostname &&
+        window.location.hostname !== '127.0.0.1' &&
+        window.location.hostname !== 'localhost'
+    ) {
         return `http://${window.location.hostname}:3000/api`;
     }
-    // 3. Desarrollo local en móvil:
+    // 3. Desarrollo local en móvil o app de escritorio Windows (Electron):
     return `http://${IP_LOCAL_DEV}:3000/api`;
 };
 

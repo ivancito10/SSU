@@ -78,8 +78,9 @@
                             <table class="table tabla-ploma">
                                 <thead>
                                     <tr>
-                                        <th style="width: 60px;">#</th>
-                                        <th style="width: 45%;">MEDICAMENTO</th>
+                                        <th style="width: 50px;">#</th>
+                                        <th style="width: 34%;">MEDICAMENTO</th>
+                                        <th style="width: 24%;">CONCENTRACIÓN</th>
                                         <th>OBSERVACIÓN / VÍA</th>
                                     </tr>
                                 </thead>
@@ -88,11 +89,12 @@
                                         <tr>
                                             <td><?php echo e($index + 1); ?></td>
                                             <td><b><?php echo e($med['nombre']); ?></b></td>
+                                            <td><?php echo e($med['concentracion'] ?? 'S/D'); ?></td>
                                             <td><?php echo e($med['observacion']); ?></td>
                                         </tr>
                                     <?php endforeach; $__env->popLoop(); $loop = $__env->getLastLoop(); if ($__empty_1): ?>
                                         <tr>
-                                            <td colspan="3" style="text-align: center;">No se registraron medicamentos</td>
+                                            <td colspan="4" style="text-align: center;">No se registraron medicamentos</td>
                                         </tr>
                                     <?php endif; ?><!--[if ENDBLOCK]><![endif]-->
                                 </tbody>

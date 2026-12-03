@@ -24,6 +24,7 @@ SET row_security = off;
 --
 
 CREATE SCHEMA administracion;
+CREATE SCHEMA IF NOT EXISTS soporte;
 
 
 --
@@ -218,7 +219,7 @@ $$;
 -- Name: generar_codigo_ticket_diario(); Type: FUNCTION; Schema: administracion; Owner: -
 --
 
-CREATE FUNCTION administracion.generar_codigo_ticket_diario() RETURNS trigger
+CREATE FUNCTION soporte.generar_codigo_ticket_diario() RETURNS trigger
     LANGUAGE plpgsql
     AS $$
 DECLARE
@@ -228,10 +229,10 @@ BEGIN
   IF NEW.codigo_ticket IS NULL OR BTRIM(NEW.codigo_ticket) = '' THEN
     fecha_ticket := COALESCE(NEW.created_at::date, CURRENT_DATE);
 
-    INSERT INTO administracion.soporte_contadores_diarios (fecha, ultimo_numero)
+    INSERT INTO soporte.soporte_contadores_diarios (fecha, ultimo_numero)
     VALUES (fecha_ticket, 1)
     ON CONFLICT (fecha) DO UPDATE
-      SET ultimo_numero = administracion.soporte_contadores_diarios.ultimo_numero + 1
+      SET ultimo_numero = soporte.soporte_contadores_diarios.ultimo_numero + 1
     RETURNING ultimo_numero INTO numero_ticket;
 
     NEW.codigo_ticket := 'SOP-' || TO_CHAR(fecha_ticket, 'YYYYMMDD') || '-' || LPAD(numero_ticket::text, 3, '0');
@@ -2011,7 +2012,7 @@ CREATE TABLE administracion.sessions (
 -- Name: soporte_archivos_actas; Type: TABLE; Schema: administracion; Owner: -
 --
 
-CREATE TABLE administracion.soporte_archivos_actas (
+CREATE TABLE soporte.soporte_archivos_actas (
     id integer NOT NULL,
     id_asignacion integer NOT NULL,
     nombre_archivo character varying(255) NOT NULL,
@@ -2025,7 +2026,7 @@ CREATE TABLE administracion.soporte_archivos_actas (
 -- Name: soporte_archivos_actas_id_seq; Type: SEQUENCE; Schema: administracion; Owner: -
 --
 
-CREATE SEQUENCE administracion.soporte_archivos_actas_id_seq
+CREATE SEQUENCE soporte.soporte_archivos_actas_id_seq
     AS integer
     START WITH 1
     INCREMENT BY 1
@@ -2038,14 +2039,14 @@ CREATE SEQUENCE administracion.soporte_archivos_actas_id_seq
 -- Name: soporte_archivos_actas_id_seq; Type: SEQUENCE OWNED BY; Schema: administracion; Owner: -
 --
 
-ALTER SEQUENCE administracion.soporte_archivos_actas_id_seq OWNED BY administracion.soporte_archivos_actas.id;
+ALTER SEQUENCE soporte.soporte_archivos_actas_id_seq OWNED BY soporte.soporte_archivos_actas.id;
 
 
 --
 -- Name: soporte_asignaciones; Type: TABLE; Schema: administracion; Owner: -
 --
 
-CREATE TABLE administracion.soporte_asignaciones (
+CREATE TABLE soporte.soporte_asignaciones (
     id integer NOT NULL,
     id_solicitud_item integer NOT NULL,
     id_soporte bigint NOT NULL,
@@ -2070,7 +2071,7 @@ CREATE TABLE administracion.soporte_asignaciones (
 -- Name: soporte_asignaciones_id_seq; Type: SEQUENCE; Schema: administracion; Owner: -
 --
 
-CREATE SEQUENCE administracion.soporte_asignaciones_id_seq
+CREATE SEQUENCE soporte.soporte_asignaciones_id_seq
     AS integer
     START WITH 1
     INCREMENT BY 1
@@ -2083,14 +2084,14 @@ CREATE SEQUENCE administracion.soporte_asignaciones_id_seq
 -- Name: soporte_asignaciones_id_seq; Type: SEQUENCE OWNED BY; Schema: administracion; Owner: -
 --
 
-ALTER SEQUENCE administracion.soporte_asignaciones_id_seq OWNED BY administracion.soporte_asignaciones.id;
+ALTER SEQUENCE soporte.soporte_asignaciones_id_seq OWNED BY soporte.soporte_asignaciones.id;
 
 
 --
 -- Name: soporte_calificaciones; Type: TABLE; Schema: administracion; Owner: -
 --
 
-CREATE TABLE administracion.soporte_calificaciones (
+CREATE TABLE soporte.soporte_calificaciones (
     id bigint NOT NULL,
     id_solicitud integer NOT NULL,
     id_asignacion integer NOT NULL,
@@ -2106,7 +2107,7 @@ CREATE TABLE administracion.soporte_calificaciones (
 -- Name: soporte_calificaciones_id_seq; Type: SEQUENCE; Schema: administracion; Owner: -
 --
 
-CREATE SEQUENCE administracion.soporte_calificaciones_id_seq
+CREATE SEQUENCE soporte.soporte_calificaciones_id_seq
     START WITH 1
     INCREMENT BY 1
     NO MINVALUE
@@ -2118,14 +2119,14 @@ CREATE SEQUENCE administracion.soporte_calificaciones_id_seq
 -- Name: soporte_calificaciones_id_seq; Type: SEQUENCE OWNED BY; Schema: administracion; Owner: -
 --
 
-ALTER SEQUENCE administracion.soporte_calificaciones_id_seq OWNED BY administracion.soporte_calificaciones.id;
+ALTER SEQUENCE soporte.soporte_calificaciones_id_seq OWNED BY soporte.soporte_calificaciones.id;
 
 
 --
 -- Name: soporte_contadores_diarios; Type: TABLE; Schema: administracion; Owner: -
 --
 
-CREATE TABLE administracion.soporte_contadores_diarios (
+CREATE TABLE soporte.soporte_contadores_diarios (
     fecha date NOT NULL,
     ultimo_numero integer NOT NULL,
     CONSTRAINT soporte_contadores_diarios_ultimo_numero_check CHECK ((ultimo_numero > 0))
@@ -2136,7 +2137,7 @@ CREATE TABLE administracion.soporte_contadores_diarios (
 -- Name: soporte_fcm_tokens; Type: TABLE; Schema: administracion; Owner: -
 --
 
-CREATE TABLE administracion.soporte_fcm_tokens (
+CREATE TABLE soporte.soporte_fcm_tokens (
     id integer NOT NULL,
     id_usuario bigint NOT NULL,
     token_dispositivo character varying(255) NOT NULL,
@@ -2149,7 +2150,7 @@ CREATE TABLE administracion.soporte_fcm_tokens (
 -- Name: soporte_fcm_tokens_id_seq; Type: SEQUENCE; Schema: administracion; Owner: -
 --
 
-CREATE SEQUENCE administracion.soporte_fcm_tokens_id_seq
+CREATE SEQUENCE soporte.soporte_fcm_tokens_id_seq
     AS integer
     START WITH 1
     INCREMENT BY 1
@@ -2162,14 +2163,14 @@ CREATE SEQUENCE administracion.soporte_fcm_tokens_id_seq
 -- Name: soporte_fcm_tokens_id_seq; Type: SEQUENCE OWNED BY; Schema: administracion; Owner: -
 --
 
-ALTER SEQUENCE administracion.soporte_fcm_tokens_id_seq OWNED BY administracion.soporte_fcm_tokens.id;
+ALTER SEQUENCE soporte.soporte_fcm_tokens_id_seq OWNED BY soporte.soporte_fcm_tokens.id;
 
 
 --
 -- Name: soporte_notificaciones; Type: TABLE; Schema: administracion; Owner: -
 --
 
-CREATE TABLE administracion.soporte_notificaciones (
+CREATE TABLE soporte.soporte_notificaciones (
     id bigint NOT NULL,
     id_usuario bigint NOT NULL,
     titulo character varying(180) NOT NULL,
@@ -2185,7 +2186,7 @@ CREATE TABLE administracion.soporte_notificaciones (
 -- Name: soporte_notificaciones_id_seq; Type: SEQUENCE; Schema: administracion; Owner: -
 --
 
-CREATE SEQUENCE administracion.soporte_notificaciones_id_seq
+CREATE SEQUENCE soporte.soporte_notificaciones_id_seq
     START WITH 1
     INCREMENT BY 1
     NO MINVALUE
@@ -2197,14 +2198,14 @@ CREATE SEQUENCE administracion.soporte_notificaciones_id_seq
 -- Name: soporte_notificaciones_id_seq; Type: SEQUENCE OWNED BY; Schema: administracion; Owner: -
 --
 
-ALTER SEQUENCE administracion.soporte_notificaciones_id_seq OWNED BY administracion.soporte_notificaciones.id;
+ALTER SEQUENCE soporte.soporte_notificaciones_id_seq OWNED BY soporte.soporte_notificaciones.id;
 
 
 --
 -- Name: soporte_re_solicitudes; Type: TABLE; Schema: administracion; Owner: -
 --
 
-CREATE TABLE administracion.soporte_re_solicitudes (
+CREATE TABLE soporte.soporte_re_solicitudes (
     id integer NOT NULL,
     id_solicitud integer NOT NULL,
     fecha timestamp without time zone DEFAULT CURRENT_TIMESTAMP,
@@ -2216,7 +2217,7 @@ CREATE TABLE administracion.soporte_re_solicitudes (
 -- Name: soporte_re_solicitudes_id_seq; Type: SEQUENCE; Schema: administracion; Owner: -
 --
 
-CREATE SEQUENCE administracion.soporte_re_solicitudes_id_seq
+CREATE SEQUENCE soporte.soporte_re_solicitudes_id_seq
     AS integer
     START WITH 1
     INCREMENT BY 1
@@ -2229,14 +2230,14 @@ CREATE SEQUENCE administracion.soporte_re_solicitudes_id_seq
 -- Name: soporte_re_solicitudes_id_seq; Type: SEQUENCE OWNED BY; Schema: administracion; Owner: -
 --
 
-ALTER SEQUENCE administracion.soporte_re_solicitudes_id_seq OWNED BY administracion.soporte_re_solicitudes.id;
+ALTER SEQUENCE soporte.soporte_re_solicitudes_id_seq OWNED BY soporte.soporte_re_solicitudes.id;
 
 
 --
 -- Name: soporte_reasignaciones; Type: TABLE; Schema: administracion; Owner: -
 --
 
-CREATE TABLE administracion.soporte_reasignaciones (
+CREATE TABLE soporte.soporte_reasignaciones (
     id integer NOT NULL,
     id_asignacion integer NOT NULL,
     id_de_soporte bigint NOT NULL,
@@ -2252,7 +2253,7 @@ CREATE TABLE administracion.soporte_reasignaciones (
 -- Name: soporte_reasignaciones_id_seq; Type: SEQUENCE; Schema: administracion; Owner: -
 --
 
-CREATE SEQUENCE administracion.soporte_reasignaciones_id_seq
+CREATE SEQUENCE soporte.soporte_reasignaciones_id_seq
     AS integer
     START WITH 1
     INCREMENT BY 1
@@ -2265,14 +2266,14 @@ CREATE SEQUENCE administracion.soporte_reasignaciones_id_seq
 -- Name: soporte_reasignaciones_id_seq; Type: SEQUENCE OWNED BY; Schema: administracion; Owner: -
 --
 
-ALTER SEQUENCE administracion.soporte_reasignaciones_id_seq OWNED BY administracion.soporte_reasignaciones.id;
+ALTER SEQUENCE soporte.soporte_reasignaciones_id_seq OWNED BY soporte.soporte_reasignaciones.id;
 
 
 --
 -- Name: soporte_solicitud_adjuntos; Type: TABLE; Schema: administracion; Owner: -
 --
 
-CREATE TABLE administracion.soporte_solicitud_adjuntos (
+CREATE TABLE soporte.soporte_solicitud_adjuntos (
     id bigint NOT NULL,
     id_solicitud integer NOT NULL,
     nombre_archivo character varying(255) NOT NULL,
@@ -2286,8 +2287,8 @@ CREATE TABLE administracion.soporte_solicitud_adjuntos (
 -- Name: soporte_solicitud_adjuntos_id_seq; Type: SEQUENCE; Schema: administracion; Owner: -
 --
 
-ALTER TABLE administracion.soporte_solicitud_adjuntos ALTER COLUMN id ADD GENERATED BY DEFAULT AS IDENTITY (
-    SEQUENCE NAME administracion.soporte_solicitud_adjuntos_id_seq
+ALTER TABLE soporte.soporte_solicitud_adjuntos ALTER COLUMN id ADD GENERATED BY DEFAULT AS IDENTITY (
+    SEQUENCE NAME soporte.soporte_solicitud_adjuntos_id_seq
     START WITH 1
     INCREMENT BY 1
     NO MINVALUE
@@ -2300,7 +2301,7 @@ ALTER TABLE administracion.soporte_solicitud_adjuntos ALTER COLUMN id ADD GENERA
 -- Name: soporte_solicitud_items; Type: TABLE; Schema: administracion; Owner: -
 --
 
-CREATE TABLE administracion.soporte_solicitud_items (
+CREATE TABLE soporte.soporte_solicitud_items (
     id integer NOT NULL,
     id_solicitud integer NOT NULL,
     id_tipo_soporte integer NOT NULL,
@@ -2313,7 +2314,7 @@ CREATE TABLE administracion.soporte_solicitud_items (
 -- Name: soporte_solicitud_items_id_seq; Type: SEQUENCE; Schema: administracion; Owner: -
 --
 
-CREATE SEQUENCE administracion.soporte_solicitud_items_id_seq
+CREATE SEQUENCE soporte.soporte_solicitud_items_id_seq
     AS integer
     START WITH 1
     INCREMENT BY 1
@@ -2326,14 +2327,14 @@ CREATE SEQUENCE administracion.soporte_solicitud_items_id_seq
 -- Name: soporte_solicitud_items_id_seq; Type: SEQUENCE OWNED BY; Schema: administracion; Owner: -
 --
 
-ALTER SEQUENCE administracion.soporte_solicitud_items_id_seq OWNED BY administracion.soporte_solicitud_items.id;
+ALTER SEQUENCE soporte.soporte_solicitud_items_id_seq OWNED BY soporte.soporte_solicitud_items.id;
 
 
 --
 -- Name: soporte_solicitudes; Type: TABLE; Schema: administracion; Owner: -
 --
 
-CREATE TABLE administracion.soporte_solicitudes (
+CREATE TABLE soporte.soporte_solicitudes (
     id integer NOT NULL,
     id_usuario bigint NOT NULL,
     piso character varying(50),
@@ -2353,7 +2354,7 @@ CREATE TABLE administracion.soporte_solicitudes (
 -- Name: soporte_solicitudes_id_seq; Type: SEQUENCE; Schema: administracion; Owner: -
 --
 
-CREATE SEQUENCE administracion.soporte_solicitudes_id_seq
+CREATE SEQUENCE soporte.soporte_solicitudes_id_seq
     AS integer
     START WITH 1
     INCREMENT BY 1
@@ -2366,14 +2367,14 @@ CREATE SEQUENCE administracion.soporte_solicitudes_id_seq
 -- Name: soporte_solicitudes_id_seq; Type: SEQUENCE OWNED BY; Schema: administracion; Owner: -
 --
 
-ALTER SEQUENCE administracion.soporte_solicitudes_id_seq OWNED BY administracion.soporte_solicitudes.id;
+ALTER SEQUENCE soporte.soporte_solicitudes_id_seq OWNED BY soporte.soporte_solicitudes.id;
 
 
 --
 -- Name: soporte_tipo_opciones; Type: TABLE; Schema: administracion; Owner: -
 --
 
-CREATE TABLE administracion.soporte_tipo_opciones (
+CREATE TABLE soporte.soporte_tipo_opciones (
     id bigint NOT NULL,
     id_tipo_soporte integer NOT NULL,
     nombre character varying(120) NOT NULL,
@@ -2387,8 +2388,8 @@ CREATE TABLE administracion.soporte_tipo_opciones (
 -- Name: soporte_tipo_opciones_id_seq; Type: SEQUENCE; Schema: administracion; Owner: -
 --
 
-ALTER TABLE administracion.soporte_tipo_opciones ALTER COLUMN id ADD GENERATED BY DEFAULT AS IDENTITY (
-    SEQUENCE NAME administracion.soporte_tipo_opciones_id_seq
+ALTER TABLE soporte.soporte_tipo_opciones ALTER COLUMN id ADD GENERATED BY DEFAULT AS IDENTITY (
+    SEQUENCE NAME soporte.soporte_tipo_opciones_id_seq
     START WITH 1
     INCREMENT BY 1
     NO MINVALUE
@@ -2401,7 +2402,7 @@ ALTER TABLE administracion.soporte_tipo_opciones ALTER COLUMN id ADD GENERATED B
 -- Name: soporte_tipos; Type: TABLE; Schema: administracion; Owner: -
 --
 
-CREATE TABLE administracion.soporte_tipos (
+CREATE TABLE soporte.soporte_tipos (
     id integer NOT NULL,
     nombre character varying(255) NOT NULL,
     estado boolean DEFAULT true,
@@ -2414,7 +2415,7 @@ CREATE TABLE administracion.soporte_tipos (
 -- Name: soporte_tipos_id_seq; Type: SEQUENCE; Schema: administracion; Owner: -
 --
 
-CREATE SEQUENCE administracion.soporte_tipos_id_seq
+CREATE SEQUENCE soporte.soporte_tipos_id_seq
     AS integer
     START WITH 1
     INCREMENT BY 1
@@ -2427,14 +2428,14 @@ CREATE SEQUENCE administracion.soporte_tipos_id_seq
 -- Name: soporte_tipos_id_seq; Type: SEQUENCE OWNED BY; Schema: administracion; Owner: -
 --
 
-ALTER SEQUENCE administracion.soporte_tipos_id_seq OWNED BY administracion.soporte_tipos.id;
+ALTER SEQUENCE soporte.soporte_tipos_id_seq OWNED BY soporte.soporte_tipos.id;
 
 
 --
 -- Name: soportes_usuarios_roles; Type: TABLE; Schema: administracion; Owner: -
 --
 
-CREATE TABLE administracion.soportes_usuarios_roles (
+CREATE TABLE soporte.soportes_usuarios_roles (
     id_usuario integer NOT NULL,
     rol_soporte character varying(20) NOT NULL,
     estado boolean DEFAULT true
@@ -2941,70 +2942,70 @@ ALTER TABLE ONLY administracion.servicio ALTER COLUMN id SET DEFAULT nextval('ad
 -- Name: soporte_archivos_actas id; Type: DEFAULT; Schema: administracion; Owner: -
 --
 
-ALTER TABLE ONLY administracion.soporte_archivos_actas ALTER COLUMN id SET DEFAULT nextval('administracion.soporte_archivos_actas_id_seq'::regclass);
+ALTER TABLE ONLY soporte.soporte_archivos_actas ALTER COLUMN id SET DEFAULT nextval('soporte.soporte_archivos_actas_id_seq'::regclass);
 
 
 --
 -- Name: soporte_asignaciones id; Type: DEFAULT; Schema: administracion; Owner: -
 --
 
-ALTER TABLE ONLY administracion.soporte_asignaciones ALTER COLUMN id SET DEFAULT nextval('administracion.soporte_asignaciones_id_seq'::regclass);
+ALTER TABLE ONLY soporte.soporte_asignaciones ALTER COLUMN id SET DEFAULT nextval('soporte.soporte_asignaciones_id_seq'::regclass);
 
 
 --
 -- Name: soporte_calificaciones id; Type: DEFAULT; Schema: administracion; Owner: -
 --
 
-ALTER TABLE ONLY administracion.soporte_calificaciones ALTER COLUMN id SET DEFAULT nextval('administracion.soporte_calificaciones_id_seq'::regclass);
+ALTER TABLE ONLY soporte.soporte_calificaciones ALTER COLUMN id SET DEFAULT nextval('soporte.soporte_calificaciones_id_seq'::regclass);
 
 
 --
 -- Name: soporte_fcm_tokens id; Type: DEFAULT; Schema: administracion; Owner: -
 --
 
-ALTER TABLE ONLY administracion.soporte_fcm_tokens ALTER COLUMN id SET DEFAULT nextval('administracion.soporte_fcm_tokens_id_seq'::regclass);
+ALTER TABLE ONLY soporte.soporte_fcm_tokens ALTER COLUMN id SET DEFAULT nextval('soporte.soporte_fcm_tokens_id_seq'::regclass);
 
 
 --
 -- Name: soporte_notificaciones id; Type: DEFAULT; Schema: administracion; Owner: -
 --
 
-ALTER TABLE ONLY administracion.soporte_notificaciones ALTER COLUMN id SET DEFAULT nextval('administracion.soporte_notificaciones_id_seq'::regclass);
+ALTER TABLE ONLY soporte.soporte_notificaciones ALTER COLUMN id SET DEFAULT nextval('soporte.soporte_notificaciones_id_seq'::regclass);
 
 
 --
 -- Name: soporte_re_solicitudes id; Type: DEFAULT; Schema: administracion; Owner: -
 --
 
-ALTER TABLE ONLY administracion.soporte_re_solicitudes ALTER COLUMN id SET DEFAULT nextval('administracion.soporte_re_solicitudes_id_seq'::regclass);
+ALTER TABLE ONLY soporte.soporte_re_solicitudes ALTER COLUMN id SET DEFAULT nextval('soporte.soporte_re_solicitudes_id_seq'::regclass);
 
 
 --
 -- Name: soporte_reasignaciones id; Type: DEFAULT; Schema: administracion; Owner: -
 --
 
-ALTER TABLE ONLY administracion.soporte_reasignaciones ALTER COLUMN id SET DEFAULT nextval('administracion.soporte_reasignaciones_id_seq'::regclass);
+ALTER TABLE ONLY soporte.soporte_reasignaciones ALTER COLUMN id SET DEFAULT nextval('soporte.soporte_reasignaciones_id_seq'::regclass);
 
 
 --
 -- Name: soporte_solicitud_items id; Type: DEFAULT; Schema: administracion; Owner: -
 --
 
-ALTER TABLE ONLY administracion.soporte_solicitud_items ALTER COLUMN id SET DEFAULT nextval('administracion.soporte_solicitud_items_id_seq'::regclass);
+ALTER TABLE ONLY soporte.soporte_solicitud_items ALTER COLUMN id SET DEFAULT nextval('soporte.soporte_solicitud_items_id_seq'::regclass);
 
 
 --
 -- Name: soporte_solicitudes id; Type: DEFAULT; Schema: administracion; Owner: -
 --
 
-ALTER TABLE ONLY administracion.soporte_solicitudes ALTER COLUMN id SET DEFAULT nextval('administracion.soporte_solicitudes_id_seq'::regclass);
+ALTER TABLE ONLY soporte.soporte_solicitudes ALTER COLUMN id SET DEFAULT nextval('soporte.soporte_solicitudes_id_seq'::regclass);
 
 
 --
 -- Name: soporte_tipos id; Type: DEFAULT; Schema: administracion; Owner: -
 --
 
-ALTER TABLE ONLY administracion.soporte_tipos ALTER COLUMN id SET DEFAULT nextval('administracion.soporte_tipos_id_seq'::regclass);
+ALTER TABLE ONLY soporte.soporte_tipos ALTER COLUMN id SET DEFAULT nextval('soporte.soporte_tipos_id_seq'::regclass);
 
 
 --
@@ -3421,7 +3422,7 @@ ALTER TABLE ONLY administracion.sessions
 -- Name: soporte_archivos_actas soporte_archivos_actas_pkey; Type: CONSTRAINT; Schema: administracion; Owner: -
 --
 
-ALTER TABLE ONLY administracion.soporte_archivos_actas
+ALTER TABLE ONLY soporte.soporte_archivos_actas
     ADD CONSTRAINT soporte_archivos_actas_pkey PRIMARY KEY (id);
 
 
@@ -3429,7 +3430,7 @@ ALTER TABLE ONLY administracion.soporte_archivos_actas
 -- Name: soporte_asignaciones soporte_asignaciones_pkey; Type: CONSTRAINT; Schema: administracion; Owner: -
 --
 
-ALTER TABLE ONLY administracion.soporte_asignaciones
+ALTER TABLE ONLY soporte.soporte_asignaciones
     ADD CONSTRAINT soporte_asignaciones_pkey PRIMARY KEY (id);
 
 
@@ -3437,7 +3438,7 @@ ALTER TABLE ONLY administracion.soporte_asignaciones
 -- Name: soporte_calificaciones soporte_calificaciones_id_solicitud_key; Type: CONSTRAINT; Schema: administracion; Owner: -
 --
 
-ALTER TABLE ONLY administracion.soporte_calificaciones
+ALTER TABLE ONLY soporte.soporte_calificaciones
     ADD CONSTRAINT soporte_calificaciones_id_solicitud_key UNIQUE (id_solicitud);
 
 
@@ -3445,7 +3446,7 @@ ALTER TABLE ONLY administracion.soporte_calificaciones
 -- Name: soporte_calificaciones soporte_calificaciones_pkey; Type: CONSTRAINT; Schema: administracion; Owner: -
 --
 
-ALTER TABLE ONLY administracion.soporte_calificaciones
+ALTER TABLE ONLY soporte.soporte_calificaciones
     ADD CONSTRAINT soporte_calificaciones_pkey PRIMARY KEY (id);
 
 
@@ -3453,7 +3454,7 @@ ALTER TABLE ONLY administracion.soporte_calificaciones
 -- Name: soporte_contadores_diarios soporte_contadores_diarios_pkey; Type: CONSTRAINT; Schema: administracion; Owner: -
 --
 
-ALTER TABLE ONLY administracion.soporte_contadores_diarios
+ALTER TABLE ONLY soporte.soporte_contadores_diarios
     ADD CONSTRAINT soporte_contadores_diarios_pkey PRIMARY KEY (fecha);
 
 
@@ -3461,7 +3462,7 @@ ALTER TABLE ONLY administracion.soporte_contadores_diarios
 -- Name: soporte_fcm_tokens soporte_fcm_tokens_pkey; Type: CONSTRAINT; Schema: administracion; Owner: -
 --
 
-ALTER TABLE ONLY administracion.soporte_fcm_tokens
+ALTER TABLE ONLY soporte.soporte_fcm_tokens
     ADD CONSTRAINT soporte_fcm_tokens_pkey PRIMARY KEY (id);
 
 
@@ -3469,7 +3470,7 @@ ALTER TABLE ONLY administracion.soporte_fcm_tokens
 -- Name: soporte_notificaciones soporte_notificaciones_pkey; Type: CONSTRAINT; Schema: administracion; Owner: -
 --
 
-ALTER TABLE ONLY administracion.soporte_notificaciones
+ALTER TABLE ONLY soporte.soporte_notificaciones
     ADD CONSTRAINT soporte_notificaciones_pkey PRIMARY KEY (id);
 
 
@@ -3477,7 +3478,7 @@ ALTER TABLE ONLY administracion.soporte_notificaciones
 -- Name: soporte_re_solicitudes soporte_re_solicitudes_pkey; Type: CONSTRAINT; Schema: administracion; Owner: -
 --
 
-ALTER TABLE ONLY administracion.soporte_re_solicitudes
+ALTER TABLE ONLY soporte.soporte_re_solicitudes
     ADD CONSTRAINT soporte_re_solicitudes_pkey PRIMARY KEY (id);
 
 
@@ -3485,7 +3486,7 @@ ALTER TABLE ONLY administracion.soporte_re_solicitudes
 -- Name: soporte_reasignaciones soporte_reasignaciones_pkey; Type: CONSTRAINT; Schema: administracion; Owner: -
 --
 
-ALTER TABLE ONLY administracion.soporte_reasignaciones
+ALTER TABLE ONLY soporte.soporte_reasignaciones
     ADD CONSTRAINT soporte_reasignaciones_pkey PRIMARY KEY (id);
 
 
@@ -3493,7 +3494,7 @@ ALTER TABLE ONLY administracion.soporte_reasignaciones
 -- Name: soporte_solicitud_adjuntos soporte_solicitud_adjuntos_pkey; Type: CONSTRAINT; Schema: administracion; Owner: -
 --
 
-ALTER TABLE ONLY administracion.soporte_solicitud_adjuntos
+ALTER TABLE ONLY soporte.soporte_solicitud_adjuntos
     ADD CONSTRAINT soporte_solicitud_adjuntos_pkey PRIMARY KEY (id);
 
 
@@ -3501,7 +3502,7 @@ ALTER TABLE ONLY administracion.soporte_solicitud_adjuntos
 -- Name: soporte_solicitud_items soporte_solicitud_items_pkey; Type: CONSTRAINT; Schema: administracion; Owner: -
 --
 
-ALTER TABLE ONLY administracion.soporte_solicitud_items
+ALTER TABLE ONLY soporte.soporte_solicitud_items
     ADD CONSTRAINT soporte_solicitud_items_pkey PRIMARY KEY (id);
 
 
@@ -3509,7 +3510,7 @@ ALTER TABLE ONLY administracion.soporte_solicitud_items
 -- Name: soporte_solicitudes soporte_solicitudes_pkey; Type: CONSTRAINT; Schema: administracion; Owner: -
 --
 
-ALTER TABLE ONLY administracion.soporte_solicitudes
+ALTER TABLE ONLY soporte.soporte_solicitudes
     ADD CONSTRAINT soporte_solicitudes_pkey PRIMARY KEY (id);
 
 
@@ -3517,7 +3518,7 @@ ALTER TABLE ONLY administracion.soporte_solicitudes
 -- Name: soporte_tipo_opciones soporte_tipo_opciones_pkey; Type: CONSTRAINT; Schema: administracion; Owner: -
 --
 
-ALTER TABLE ONLY administracion.soporte_tipo_opciones
+ALTER TABLE ONLY soporte.soporte_tipo_opciones
     ADD CONSTRAINT soporte_tipo_opciones_pkey PRIMARY KEY (id);
 
 
@@ -3525,7 +3526,7 @@ ALTER TABLE ONLY administracion.soporte_tipo_opciones
 -- Name: soporte_tipos soporte_tipos_pkey; Type: CONSTRAINT; Schema: administracion; Owner: -
 --
 
-ALTER TABLE ONLY administracion.soporte_tipos
+ALTER TABLE ONLY soporte.soporte_tipos
     ADD CONSTRAINT soporte_tipos_pkey PRIMARY KEY (id);
 
 
@@ -3565,7 +3566,7 @@ ALTER TABLE ONLY administracion.unidad
 -- Name: soporte_tipo_opciones uq_soporte_tipo_opciones_tipo_nombre; Type: CONSTRAINT; Schema: administracion; Owner: -
 --
 
-ALTER TABLE ONLY administracion.soporte_tipo_opciones
+ALTER TABLE ONLY soporte.soporte_tipo_opciones
     ADD CONSTRAINT uq_soporte_tipo_opciones_tipo_nombre UNIQUE (id_tipo_soporte, nombre);
 
 
@@ -3686,35 +3687,35 @@ CREATE INDEX idx_persona_matricula_seguro ON administracion.persona USING btree 
 -- Name: idx_soporte_calificaciones_tecnico; Type: INDEX; Schema: administracion; Owner: -
 --
 
-CREATE INDEX idx_soporte_calificaciones_tecnico ON administracion.soporte_calificaciones USING btree (id_tecnico, created_at DESC);
+CREATE INDEX idx_soporte_calificaciones_tecnico ON soporte.soporte_calificaciones USING btree (id_tecnico, created_at DESC);
 
 
 --
 -- Name: idx_soporte_notificaciones_usuario_creado; Type: INDEX; Schema: administracion; Owner: -
 --
 
-CREATE INDEX idx_soporte_notificaciones_usuario_creado ON administracion.soporte_notificaciones USING btree (id_usuario, creado_en DESC);
+CREATE INDEX idx_soporte_notificaciones_usuario_creado ON soporte.soporte_notificaciones USING btree (id_usuario, creado_en DESC);
 
 
 --
 -- Name: idx_soporte_notificaciones_usuario_no_leida; Type: INDEX; Schema: administracion; Owner: -
 --
 
-CREATE INDEX idx_soporte_notificaciones_usuario_no_leida ON administracion.soporte_notificaciones USING btree (id_usuario, leida) WHERE (leida = false);
+CREATE INDEX idx_soporte_notificaciones_usuario_no_leida ON soporte.soporte_notificaciones USING btree (id_usuario, leida) WHERE (leida = false);
 
 
 --
 -- Name: idx_soporte_solicitud_adjuntos_solicitud; Type: INDEX; Schema: administracion; Owner: -
 --
 
-CREATE INDEX idx_soporte_solicitud_adjuntos_solicitud ON administracion.soporte_solicitud_adjuntos USING btree (id_solicitud);
+CREATE INDEX idx_soporte_solicitud_adjuntos_solicitud ON soporte.soporte_solicitud_adjuntos USING btree (id_solicitud);
 
 
 --
 -- Name: idx_soporte_tipo_opciones_tipo_estado; Type: INDEX; Schema: administracion; Owner: -
 --
 
-CREATE INDEX idx_soporte_tipo_opciones_tipo_estado ON administracion.soporte_tipo_opciones USING btree (id_tipo_soporte, estado);
+CREATE INDEX idx_soporte_tipo_opciones_tipo_estado ON soporte.soporte_tipo_opciones USING btree (id_tipo_soporte, estado);
 
 
 --
@@ -3735,7 +3736,7 @@ CREATE INDEX model_has_roles_model_id_model_type_index ON administracion.model_h
 -- Name: uq_soporte_solicitudes_codigo_ticket; Type: INDEX; Schema: administracion; Owner: -
 --
 
-CREATE UNIQUE INDEX uq_soporte_solicitudes_codigo_ticket ON administracion.soporte_solicitudes USING btree (codigo_ticket);
+CREATE UNIQUE INDEX uq_soporte_solicitudes_codigo_ticket ON soporte.soporte_solicitudes USING btree (codigo_ticket);
 
 
 --
@@ -3765,7 +3766,7 @@ CREATE TRIGGER tr_audit_users AFTER INSERT OR DELETE OR UPDATE ON administracion
 -- Name: soporte_solicitudes trg_generar_codigo_ticket_diario; Type: TRIGGER; Schema: administracion; Owner: -
 --
 
-CREATE TRIGGER trg_generar_codigo_ticket_diario BEFORE INSERT ON administracion.soporte_solicitudes FOR EACH ROW EXECUTE FUNCTION administracion.generar_codigo_ticket_diario();
+CREATE TRIGGER trg_generar_codigo_ticket_diario BEFORE INSERT ON soporte.soporte_solicitudes FOR EACH ROW EXECUTE FUNCTION soporte.generar_codigo_ticket_diario();
 
 
 --
@@ -4044,23 +4045,23 @@ ALTER TABLE ONLY administracion.unidad
 -- Name: soporte_archivos_actas fk_soporte_actas_asignacion; Type: FK CONSTRAINT; Schema: administracion; Owner: -
 --
 
-ALTER TABLE ONLY administracion.soporte_archivos_actas
-    ADD CONSTRAINT fk_soporte_actas_asignacion FOREIGN KEY (id_asignacion) REFERENCES administracion.soporte_asignaciones(id) ON DELETE CASCADE;
+ALTER TABLE ONLY soporte.soporte_archivos_actas
+    ADD CONSTRAINT fk_soporte_actas_asignacion FOREIGN KEY (id_asignacion) REFERENCES soporte.soporte_asignaciones(id) ON DELETE CASCADE;
 
 
 --
 -- Name: soporte_asignaciones fk_soporte_asignacion_item; Type: FK CONSTRAINT; Schema: administracion; Owner: -
 --
 
-ALTER TABLE ONLY administracion.soporte_asignaciones
-    ADD CONSTRAINT fk_soporte_asignacion_item FOREIGN KEY (id_solicitud_item) REFERENCES administracion.soporte_solicitud_items(id) ON DELETE CASCADE;
+ALTER TABLE ONLY soporte.soporte_asignaciones
+    ADD CONSTRAINT fk_soporte_asignacion_item FOREIGN KEY (id_solicitud_item) REFERENCES soporte.soporte_solicitud_items(id) ON DELETE CASCADE;
 
 
 --
 -- Name: soporte_asignaciones fk_soporte_asignacion_operador; Type: FK CONSTRAINT; Schema: administracion; Owner: -
 --
 
-ALTER TABLE ONLY administracion.soporte_asignaciones
+ALTER TABLE ONLY soporte.soporte_asignaciones
     ADD CONSTRAINT fk_soporte_asignacion_operador FOREIGN KEY (id_asignado_por) REFERENCES administracion.users(id);
 
 
@@ -4068,7 +4069,7 @@ ALTER TABLE ONLY administracion.soporte_asignaciones
 -- Name: soporte_asignaciones fk_soporte_asignacion_soporte; Type: FK CONSTRAINT; Schema: administracion; Owner: -
 --
 
-ALTER TABLE ONLY administracion.soporte_asignaciones
+ALTER TABLE ONLY soporte.soporte_asignaciones
     ADD CONSTRAINT fk_soporte_asignacion_soporte FOREIGN KEY (id_soporte) REFERENCES administracion.users(id);
 
 
@@ -4076,7 +4077,7 @@ ALTER TABLE ONLY administracion.soporte_asignaciones
 -- Name: soporte_fcm_tokens fk_soporte_fcm_usuario; Type: FK CONSTRAINT; Schema: administracion; Owner: -
 --
 
-ALTER TABLE ONLY administracion.soporte_fcm_tokens
+ALTER TABLE ONLY soporte.soporte_fcm_tokens
     ADD CONSTRAINT fk_soporte_fcm_usuario FOREIGN KEY (id_usuario) REFERENCES administracion.users(id) ON DELETE CASCADE;
 
 
@@ -4084,23 +4085,23 @@ ALTER TABLE ONLY administracion.soporte_fcm_tokens
 -- Name: soporte_solicitud_items fk_soporte_item_solicitud; Type: FK CONSTRAINT; Schema: administracion; Owner: -
 --
 
-ALTER TABLE ONLY administracion.soporte_solicitud_items
-    ADD CONSTRAINT fk_soporte_item_solicitud FOREIGN KEY (id_solicitud) REFERENCES administracion.soporte_solicitudes(id) ON DELETE CASCADE;
+ALTER TABLE ONLY soporte.soporte_solicitud_items
+    ADD CONSTRAINT fk_soporte_item_solicitud FOREIGN KEY (id_solicitud) REFERENCES soporte.soporte_solicitudes(id) ON DELETE CASCADE;
 
 
 --
 -- Name: soporte_solicitud_items fk_soporte_item_tipo; Type: FK CONSTRAINT; Schema: administracion; Owner: -
 --
 
-ALTER TABLE ONLY administracion.soporte_solicitud_items
-    ADD CONSTRAINT fk_soporte_item_tipo FOREIGN KEY (id_tipo_soporte) REFERENCES administracion.soporte_tipos(id);
+ALTER TABLE ONLY soporte.soporte_solicitud_items
+    ADD CONSTRAINT fk_soporte_item_tipo FOREIGN KEY (id_tipo_soporte) REFERENCES soporte.soporte_tipos(id);
 
 
 --
 -- Name: soporte_reasignaciones fk_soporte_reasignacion_a; Type: FK CONSTRAINT; Schema: administracion; Owner: -
 --
 
-ALTER TABLE ONLY administracion.soporte_reasignaciones
+ALTER TABLE ONLY soporte.soporte_reasignaciones
     ADD CONSTRAINT fk_soporte_reasignacion_a FOREIGN KEY (id_a_soporte) REFERENCES administracion.users(id);
 
 
@@ -4108,15 +4109,15 @@ ALTER TABLE ONLY administracion.soporte_reasignaciones
 -- Name: soporte_reasignaciones fk_soporte_reasignacion_asignacion; Type: FK CONSTRAINT; Schema: administracion; Owner: -
 --
 
-ALTER TABLE ONLY administracion.soporte_reasignaciones
-    ADD CONSTRAINT fk_soporte_reasignacion_asignacion FOREIGN KEY (id_asignacion) REFERENCES administracion.soporte_asignaciones(id) ON DELETE CASCADE;
+ALTER TABLE ONLY soporte.soporte_reasignaciones
+    ADD CONSTRAINT fk_soporte_reasignacion_asignacion FOREIGN KEY (id_asignacion) REFERENCES soporte.soporte_asignaciones(id) ON DELETE CASCADE;
 
 
 --
 -- Name: soporte_reasignaciones fk_soporte_reasignacion_de; Type: FK CONSTRAINT; Schema: administracion; Owner: -
 --
 
-ALTER TABLE ONLY administracion.soporte_reasignaciones
+ALTER TABLE ONLY soporte.soporte_reasignaciones
     ADD CONSTRAINT fk_soporte_reasignacion_de FOREIGN KEY (id_de_soporte) REFERENCES administracion.users(id);
 
 
@@ -4124,23 +4125,23 @@ ALTER TABLE ONLY administracion.soporte_reasignaciones
 -- Name: soporte_re_solicitudes fk_soporte_resolicitud_solicitud; Type: FK CONSTRAINT; Schema: administracion; Owner: -
 --
 
-ALTER TABLE ONLY administracion.soporte_re_solicitudes
-    ADD CONSTRAINT fk_soporte_resolicitud_solicitud FOREIGN KEY (id_solicitud) REFERENCES administracion.soporte_solicitudes(id) ON DELETE CASCADE;
+ALTER TABLE ONLY soporte.soporte_re_solicitudes
+    ADD CONSTRAINT fk_soporte_resolicitud_solicitud FOREIGN KEY (id_solicitud) REFERENCES soporte.soporte_solicitudes(id) ON DELETE CASCADE;
 
 
 --
 -- Name: soporte_solicitud_adjuntos fk_soporte_solicitud_adjuntos_solicitud; Type: FK CONSTRAINT; Schema: administracion; Owner: -
 --
 
-ALTER TABLE ONLY administracion.soporte_solicitud_adjuntos
-    ADD CONSTRAINT fk_soporte_solicitud_adjuntos_solicitud FOREIGN KEY (id_solicitud) REFERENCES administracion.soporte_solicitudes(id) ON UPDATE CASCADE ON DELETE CASCADE;
+ALTER TABLE ONLY soporte.soporte_solicitud_adjuntos
+    ADD CONSTRAINT fk_soporte_solicitud_adjuntos_solicitud FOREIGN KEY (id_solicitud) REFERENCES soporte.soporte_solicitudes(id) ON UPDATE CASCADE ON DELETE CASCADE;
 
 
 --
 -- Name: soporte_solicitudes fk_soporte_solicitud_usuario; Type: FK CONSTRAINT; Schema: administracion; Owner: -
 --
 
-ALTER TABLE ONLY administracion.soporte_solicitudes
+ALTER TABLE ONLY soporte.soporte_solicitudes
     ADD CONSTRAINT fk_soporte_solicitud_usuario FOREIGN KEY (id_usuario) REFERENCES administracion.users(id) ON DELETE CASCADE;
 
 
@@ -4148,8 +4149,8 @@ ALTER TABLE ONLY administracion.soporte_solicitudes
 -- Name: soporte_tipo_opciones fk_soporte_tipo_opciones_tipo; Type: FK CONSTRAINT; Schema: administracion; Owner: -
 --
 
-ALTER TABLE ONLY administracion.soporte_tipo_opciones
-    ADD CONSTRAINT fk_soporte_tipo_opciones_tipo FOREIGN KEY (id_tipo_soporte) REFERENCES administracion.soporte_tipos(id) ON UPDATE CASCADE ON DELETE RESTRICT;
+ALTER TABLE ONLY soporte.soporte_tipo_opciones
+    ADD CONSTRAINT fk_soporte_tipo_opciones_tipo FOREIGN KEY (id_tipo_soporte) REFERENCES soporte.soporte_tipos(id) ON UPDATE CASCADE ON DELETE RESTRICT;
 
 
 --
@@ -4372,16 +4373,16 @@ ALTER TABLE ONLY administracion.servicio
 -- Name: soporte_calificaciones soporte_calificaciones_id_asignacion_fkey; Type: FK CONSTRAINT; Schema: administracion; Owner: -
 --
 
-ALTER TABLE ONLY administracion.soporte_calificaciones
-    ADD CONSTRAINT soporte_calificaciones_id_asignacion_fkey FOREIGN KEY (id_asignacion) REFERENCES administracion.soporte_asignaciones(id);
+ALTER TABLE ONLY soporte.soporte_calificaciones
+    ADD CONSTRAINT soporte_calificaciones_id_asignacion_fkey FOREIGN KEY (id_asignacion) REFERENCES soporte.soporte_asignaciones(id);
 
 
 --
 -- Name: soporte_calificaciones soporte_calificaciones_id_solicitud_fkey; Type: FK CONSTRAINT; Schema: administracion; Owner: -
 --
 
-ALTER TABLE ONLY administracion.soporte_calificaciones
-    ADD CONSTRAINT soporte_calificaciones_id_solicitud_fkey FOREIGN KEY (id_solicitud) REFERENCES administracion.soporte_solicitudes(id) ON DELETE CASCADE;
+ALTER TABLE ONLY soporte.soporte_calificaciones
+    ADD CONSTRAINT soporte_calificaciones_id_solicitud_fkey FOREIGN KEY (id_solicitud) REFERENCES soporte.soporte_solicitudes(id) ON DELETE CASCADE;
 
 
 --

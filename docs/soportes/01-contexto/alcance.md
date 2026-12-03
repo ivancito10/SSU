@@ -7,7 +7,7 @@ El Servicio Social Universitario (SSU) de La Paz gestiona solicitudes de soporte
 La solución se compone de:
 
 - **Backend** NestJS con arquitectura hexagonal, expuesto bajo el prefijo `/api`.
-- **Base de datos** PostgreSQL 17, esquema `administracion`.
+- **Base de datos** PostgreSQL 17, esquema `soporte` (con lectura de `administracion.users` y `administracion.persona`).
 - **Aplicación móvil/web** Expo (React Native + React Native Web), instalable como PWA.
 
 ## 1.2 Objetivo

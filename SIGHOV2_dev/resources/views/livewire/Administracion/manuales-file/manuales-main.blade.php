@@ -3,10 +3,9 @@
         <h4 style="color:#212f3c; margin: 0; text-transform: uppercase;">
             ADMINISTRACIÓN - <b>MANUALES DEL SISTEMA (PDF)</b>
         </h4>
-        <button type="button" class="btn btn-outline-success font-weight-bold" style="padding: 6px 14px;"
-            onclick="$('#registrarManualModal').modal('show')" title="SUBIR MANUAL PDF">
-            <i class="fas fa-plus-square mr-1"></i> <b>REGISTRAR</b>
-        </button>
+        <x-agregar-button onclick="$('#registrarManualModal').modal('show')" title="SUBIR MANUAL PDF">
+            REGISTRAR
+        </x-agregar-button>
     </div>
 
     <div class="row">

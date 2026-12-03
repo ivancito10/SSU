@@ -155,7 +155,7 @@ export class FcmNotificationService implements NotificationServicePort {
   async listarNotificaciones(idUsuario: number) {
     const notificaciones = await this.dataSource.query(
       `SELECT id, titulo, mensaje, datos, leida, creado_en
-       FROM administracion.soporte_notificaciones
+       FROM soporte.soporte_notificaciones
        WHERE id_usuario = $1
          AND leida = false
        ORDER BY creado_en DESC
@@ -171,7 +171,7 @@ export class FcmNotificationService implements NotificationServicePort {
 
   async marcarNotificacionLeida(idUsuario: number, idNotificacion: number) {
     const [notificacion] = await this.dataSource.query(
-      `UPDATE administracion.soporte_notificaciones
+      `UPDATE soporte.soporte_notificaciones
        SET leida = true, leida_en = COALESCE(leida_en, NOW())
        WHERE id = $1 AND id_usuario = $2
        RETURNING id, leida, leida_en`,
@@ -182,7 +182,7 @@ export class FcmNotificationService implements NotificationServicePort {
 
   async marcarTodasLeidas(idUsuario: number) {
     const resultado = await this.dataSource.query(
-      `UPDATE administracion.soporte_notificaciones
+      `UPDATE soporte.soporte_notificaciones
        SET leida = true, leida_en = COALESCE(leida_en, NOW())
        WHERE id_usuario = $1 AND leida = false
        RETURNING id`,
@@ -199,7 +199,7 @@ export class FcmNotificationService implements NotificationServicePort {
   ) {
     try {
       await this.dataSource.query(
-        `INSERT INTO administracion.soporte_notificaciones
+        `INSERT INTO soporte.soporte_notificaciones
           (id_usuario, titulo, mensaje, datos)
          VALUES ($1, $2, $3, $4::jsonb)`,
         [idUsuario, titulo, mensaje, JSON.stringify(datos ?? {})],

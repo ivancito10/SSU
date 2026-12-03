@@ -70,8 +70,9 @@
                             <table class="table tabla-ploma">
                                 <thead>
                                     <tr>
-                                        <th style="width: 60px;">#</th>
-                                        <th style="width: 45%;">MEDICAMENTO</th>
+                                        <th style="width: 50px;">#</th>
+                                        <th style="width: 34%;">MEDICAMENTO</th>
+                                        <th style="width: 24%;">CONCENTRACIÓN</th>
                                         <th>OBSERVACIÓN / VÍA</th>
                                     </tr>
                                 </thead>
@@ -80,11 +81,12 @@
                                         <tr>
                                             <td>{{ $index + 1 }}</td>
                                             <td><b>{{ $med['nombre'] }}</b></td>
+                                            <td>{{ $med['concentracion'] ?? 'S/D' }}</td>
                                             <td>{{ $med['observacion'] }}</td>
                                         </tr>
                                     @empty
                                         <tr>
-                                            <td colspan="3" style="text-align: center;">No se registraron medicamentos</td>
+                                            <td colspan="4" style="text-align: center;">No se registraron medicamentos</td>
                                         </tr>
                                     @endforelse
                                 </tbody>
@@ -105,7 +107,7 @@
                     </div>
                     <div class="row">
                         <div class="col-lg-12 col-md-12 col-sm-12 col-12">
-                            <div class="d-flex flex-wrap justify-content-around py-2">
+                            <div class="row py-2 px-1">
                                 @php
                                     $procedimientosLista = [
                                         'curacion_plana'      => 'Curación Plana',
@@ -114,20 +116,28 @@
                                         'retiro_puntos'       => 'Retiro de Puntos',
                                         'prueba_sensibilidad' => 'Prueba Sensibilidad',
                                         'sangria'             => 'Sangría',
+                                        'signos_vitales'      => 'Signos Vitales',
+                                        'tx_vo'               => 'Tx VO',
+                                        'orientacion_salud'   => 'Orientación Salud',
+                                        'vendajes'            => 'Vendajes',
+                                        'nebulizacion'        => 'Nebulización',
+                                        'otros'               => 'Otros',
                                     ];
                                 @endphp
                                 @foreach ($procedimientosLista as $campo => $etiqueta)
-                                    @if ($detalleAtencion['procedimiento'][$campo])
-                                        <span class="m-1"
-                                            style="background-color:#1B950E; color:white; padding:5px 12px; border-radius:10px; font-size: 13px;">
-                                            <i class="fas fa-check-circle mr-1"></i><b>{{ $etiqueta }}</b>
-                                        </span>
-                                    @else
-                                        <span class="m-1"
-                                            style="background-color:#e9ecef; color:#6c757d; padding:5px 12px; border-radius:10px; font-size: 13px;">
-                                            <i class="fas fa-circle mr-1" style="font-size: 9px;"></i>{{ $etiqueta }}
-                                        </span>
-                                    @endif
+                                    <div class="col-lg-3 col-md-4 col-sm-6 col-12 mb-2 px-1">
+                                        @if (!empty($detalleAtencion['procedimiento'][$campo]))
+                                            <div class="w-100 text-center"
+                                                style="background-color:#1B950E; color:white; padding:6px 10px; border-radius:8px; font-size: 12.5px;">
+                                                <i class="fas fa-check-circle mr-1"></i><b>{{ $etiqueta }}</b>
+                                            </div>
+                                        @else
+                                            <div class="w-100 text-center"
+                                                style="background-color:#e9ecef; color:#6c757d; padding:6px 10px; border-radius:8px; font-size: 12.5px;">
+                                                <i class="fas fa-circle mr-1" style="font-size: 8px;"></i>{{ $etiqueta }}
+                                            </div>
+                                        @endif
+                                    </div>
                                 @endforeach
                             </div>
                         </div>

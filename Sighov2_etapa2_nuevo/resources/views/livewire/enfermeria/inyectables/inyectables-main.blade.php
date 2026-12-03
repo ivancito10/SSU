@@ -34,6 +34,10 @@
         @include('livewire.enfermeria.inyectables.modalReporteExcel')
     @endcan
 
+    <div wire:loading>
+        <x-cargando-dos />
+    </div>
+
     <!-- Scripts de SweetAlert2 -->
     <script>
         document.addEventListener('livewire:initialized', () => {

@@ -112,8 +112,11 @@ class InyectablesRegister extends Component
 
     public function updatedNumeroRecetaManual(): void
     {
+        $soloNumeros = preg_replace('/[^0-9]/', '', (string) $this->numeroRecetaManual);
+        $this->numeroRecetaManual = substr(ltrim($soloNumeros, '0'), 0, 10);
+
         if ($this->tipoReceta === 'MANUAL' && !empty($this->inyeccionesIngresados)) {
-            $nuevoNro = trim($this->numeroRecetaManual) !== '' ? trim($this->numeroRecetaManual) : 'S/N';
+            $nuevoNro = $this->numeroRecetaManual !== '' ? $this->numeroRecetaManual : 'S/N';
             foreach ($this->inyeccionesIngresados as $idx => $item) {
                 $this->inyeccionesIngresados[$idx]['nro_receta'] = $nuevoNro;
             }
@@ -199,6 +202,7 @@ class InyectablesRegister extends Component
                     'id_medicamento'    => (int) $regMed->id_medicamento,
                     'codigo'            => $medObj->codigo_medicamento ?? '',
                     'nombre'            => $medObj->nombre ?? 'Medicamento Inyectable',
+                    'concentracion'     => $medObj->concentracion ?? '',
                     'cantidad'          => $detMatch->cantidad ?? 1,
                     'via_sugerida'      => $detMatch->forma_adm ?? '',
                     'id_via_parenteral' => '',
@@ -207,6 +211,7 @@ class InyectablesRegister extends Component
                     'id_medicamento'    => (int) $regMed->id_medicamento,
                     'codigo'            => $medObj->codigo_medicamento ?? '',
                     'nombre'            => $medObj->nombre ?? 'Medicamento Inyectable',
+                    'concentracion'     => $medObj->concentracion ?? '',
                     'cantidad'          => 1,
                     'via_sugerida'      => '',
                     'id_via_parenteral' => '',
@@ -219,6 +224,7 @@ class InyectablesRegister extends Component
                     'id_medicamento'        => (int) $regMed->id_medicamento,
                     'medicamento_nombre'    => $medObj ? $medObj->nombre : 'Medicamento Inyectable',
                     'codigo_medicamento'    => $medObj ? ($medObj->codigo_medicamento ?? '') : '',
+                    'concentracion'         => $medObj ? ($medObj->concentracion ?? '') : '',
                     'id_via_parenteral'     => $idVia,
                     'via_parenteral_nombre' => $viaEncontrada ? $viaEncontrada->nombre : $nombreViaParsed,
                     'cantidad'              => (int) ($itemOriginal['cantidad'] ?? 1),
@@ -250,6 +256,7 @@ class InyectablesRegister extends Component
                     'id_medicamento'    => $det->id_medicamento,
                     'codigo'            => $med->codigo_medicamento ?? '',
                     'nombre'            => $med->nombre ?? 'Medicamento Inyectable',
+                    'concentracion'     => $med->concentracion ?? '',
                     'cantidad'          => $det->cantidad ?? 1,
                     'via_sugerida'      => $det->forma_adm ?? '',
                     'id_via_parenteral' => '',
@@ -305,6 +312,7 @@ class InyectablesRegister extends Component
                     'id_medicamento'        => (int) $regMed->id_medicamento,
                     'codigo_medicamento'    => $medObj ? ($medObj->codigo_medicamento ?? '') : '',
                     'medicamento_nombre'    => $medObj ? $medObj->nombre : 'Inyectable',
+                    'concentracion'         => $medObj ? ($medObj->concentracion ?? '') : '',
                     'id_via_parenteral'     => $idVia,
                     'via_parenteral_nombre' => $viaEncontrada ? $viaEncontrada->nombre : $nombreViaParsed,
                     'es_manual'             => true,
@@ -527,6 +535,27 @@ class InyectablesRegister extends Component
                 return;
             }
 
+            // === IMPEDIR REGISTRAR RECETAS ANULADAS (consulta_externa.estado_validacion id = 3) ===
+            if ((int) ($receta->id_estado_validacion ?? 0) === 3) {
+                $this->dispatch('alertaError', mensaje: "La receta N° {$termino} se encuentra ANULADA y no puede ser registrada.");
+                $this->nroRecetaBusqueda = '';
+                return;
+            }
+
+            // === IMPEDIR REGISTRAR UNA RECETA DEL SISTEMA YA REGISTRADA ===
+            $yaRegistrada = RegistroInyeccion::where('id_receta', $receta->id)
+                ->where('estado', true)
+                ->when($this->modoEdicion && $this->idRegistroEditar, function ($q) {
+                    $q->where('id', '!=', $this->idRegistroEditar);
+                })
+                ->exists();
+
+            if ($yaRegistrada) {
+                $this->dispatch('alertaError', mensaje: "La receta N° {$termino} ya fue registrada anteriormente.");
+                $this->nroRecetaBusqueda = '';
+                return;
+            }
+
             // === IMPEDIR MEZCLAR PACIENTES ===
             // Si ya hay inyecciones en la lista, verificamos que el id_persona sea el mismo
             if (!empty($this->inyeccionesIngresados)) {
@@ -605,6 +634,7 @@ class InyectablesRegister extends Component
                     'id_medicamento'    => $det->id_medicamento,
                     'codigo'            => $med->codigo_medicamento ?? '',
                     'nombre'            => $med->nombre ?? 'Medicamento Inyectable',
+                    'concentracion'     => $med->concentracion ?? '',
                     'cantidad'          => $det->cantidad ?? 1,
                     'via_sugerida'      => $det->forma_adm ?? '',
                     'id_via_parenteral' => '',
@@ -720,6 +750,7 @@ class InyectablesRegister extends Component
             'id_medicamento'        => (int) $item['id_medicamento'],
             'medicamento_nombre'    => $item['nombre'],
             'codigo_medicamento'    => $item['codigo'] ?? '',
+            'concentracion'         => $item['concentracion'] ?? '',
             'id_via_parenteral'     => (int) $item['id_via_parenteral'],
             'via_parenteral_nombre' => $nombreVia,
             'cantidad'              => (int) ($item['cantidad'] ?? 1),
@@ -754,12 +785,14 @@ class InyectablesRegister extends Component
 
             // Si es receta manual, exigimos médico, número de receta y fecha
             if ($this->tipoReceta === 'MANUAL') {
+                $this->numeroRecetaManual = substr(ltrim(preg_replace('/[^0-9]/', '', (string) $this->numeroRecetaManual), '0'), 0, 10);
                 $reglas['idEspecialista']     = 'required|integer';
-                $reglas['numeroRecetaManual'] = 'required|string';
+                $reglas['numeroRecetaManual'] = ['required', 'regex:/^[1-9][0-9]*$/'];
                 $reglas['fechaEmisionManual'] = 'required|date';
                 
                 $mensajes['idEspecialista.required']     = 'Debe seleccionar el médico solicitante de la receta manual.';
                 $mensajes['numeroRecetaManual.required'] = 'El número de receta manual es obligatorio.';
+                $mensajes['numeroRecetaManual.regex']    = 'El número de receta debe ser un número entero positivo sin ceros adelante ni signos.';
                 $mensajes['fechaEmisionManual.required'] = 'La fecha de emisión de la receta manual es obligatoria.';
             }
 
@@ -798,6 +831,10 @@ class InyectablesRegister extends Component
                     $nroRecetaGuardar = !empty(trim($this->numeroRecetaManual))
                         ? trim($this->numeroRecetaManual)
                         : ($primeraInyeccion['nro_receta'] ?? null);
+
+                    if (!empty($nroRecetaGuardar) && $this->existeRecetaManualActiva((string) $nroRecetaGuardar)) {
+                        throw new \RuntimeException("La receta manual N° {$nroRecetaGuardar} ya fue registrada anteriormente.");
+                    }
 
                     if ($this->modoEdicion && $this->idRegistroEditar) {
                         $registro = RegistroInyeccion::findOrFail($this->idRegistroEditar);
@@ -951,6 +988,30 @@ class InyectablesRegister extends Component
                                 ]));
                             }
                         } else {
+                            // Validar nuevamente dentro de la transacción para evitar recetas anuladas o duplicadas
+                            if ($idRecetaGrupo) {
+                                $recetaAnulada = Receta::where('id', $idRecetaGrupo)
+                                    ->where('id_estado_validacion', 3)
+                                    ->exists();
+
+                                if ($recetaAnulada) {
+                                    $nroAnu = $primera['nro_receta'] ?? $idRecetaGrupo;
+                                    throw new \RuntimeException("La receta N° {$nroAnu} se encuentra ANULADA y no puede ser registrada.");
+                                }
+
+                                $duplicada = RegistroInyeccion::where('id_receta', $idRecetaGrupo)
+                                    ->where('estado', true)
+                                    ->when($this->modoEdicion && $this->idRegistroEditar, function ($q) {
+                                        $q->where('id', '!=', $this->idRegistroEditar);
+                                    })
+                                    ->exists();
+
+                                if ($duplicada) {
+                                    $nroDup = $primera['nro_receta'] ?? $idRecetaGrupo;
+                                    throw new \RuntimeException("La receta N° {$nroDup} ya fue registrada anteriormente.");
+                                }
+                            }
+
                             // Crear un RegistroInyeccion independiente por cada receta adicional (o nueva) del paciente
                             $nuevoRegistro = RegistroInyeccion::create([
                                 'id_persona'        => $this->idPersona,
@@ -1105,30 +1166,66 @@ class InyectablesRegister extends Component
         $this->dispatch('cerrarModalAsegurados');
     }
 
+    private function existeRecetaManualActiva(string $numeroReceta): bool
+    {
+        $nroLimpio = trim($numeroReceta);
+        if ($nroLimpio === '' || mb_strtoupper($nroLimpio) === 'S/N') {
+            return false;
+        }
+
+        $soloDigitos = ctype_digit($nroLimpio) ? ltrim($nroLimpio, '0') : null;
+
+        return RegistroInyeccion::where('estado', true)
+            ->when($this->modoEdicion && $this->idRegistroEditar, function ($q) {
+                $q->where('id', '!=', $this->idRegistroEditar);
+            })
+            ->whereHas('recetaManual', function ($q) use ($nroLimpio, $soloDigitos) {
+                $q->where(function ($sub) use ($nroLimpio, $soloDigitos) {
+                    $sub->whereRaw('LOWER(TRIM(numero_receta::text)) = LOWER(?)', [$nroLimpio]);
+                    if ($soloDigitos !== null && $soloDigitos !== '') {
+                        $sub->orWhereRaw("LTRIM(TRIM(numero_receta::text), '0') = ?", [$soloDigitos]);
+                    }
+                });
+            })
+            ->exists();
+    }
+
    // Agregar medicamento en modo manual
     public function agregarInyeccionManual()
     {
+        $this->numeroRecetaManual = substr(ltrim(preg_replace('/[^0-9]/', '', (string) $this->numeroRecetaManual), '0'), 0, 10);
+
         try {
             $this->validate([
                 'idPersona'             => 'required|integer',
                 'idEspecialista'        => 'required|integer',
-                'numeroRecetaManual'    => 'required|string', 
+                'numeroRecetaManual'    => ['required', 'regex:/^[1-9][0-9]*$/'],
                 'fechaEmisionManual'    => 'required|date',
                 'idMedicamentoManual'   => 'required|integer',
                 'idViaParenteralManual' => 'required|integer',
-                'cantidadManual'        => 'required|integer|min:1',
+                'cantidadManual'        => ['required', 'integer', 'min:1', 'regex:/^[1-9][0-9]*$/'],
             ], [
                 'idPersona.required'             => 'Debe buscar y seleccionar un paciente primero.',
                 'idEspecialista.required'        => 'Debe seleccionar el médico solicitante.',
-                'numeroRecetaManual.required'    => 'El número de receta es obligatorio.', 
+                'numeroRecetaManual.required'    => 'El número de receta es obligatorio.',
+                'numeroRecetaManual.regex'       => 'El número de receta debe ser un número entero positivo sin ceros adelante ni signos.',
                 'fechaEmisionManual.required'    => 'La fecha de emisión es obligatoria.',
                 'idMedicamentoManual.required'   => 'Seleccione un medicamento inyectable de la lista.',
                 'idViaParenteralManual.required' => 'Seleccione una vía parenteral.',
                 'cantidadManual.required'        => 'La cantidad debe ser al menos 1.',
+                'cantidadManual.regex'           => 'La cantidad debe ser un número entero positivo sin ceros adelante ni signos.',
             ]);
         } catch (\Illuminate\Validation\ValidationException $e) {
             $this->dispatch('alertaError', mensaje: collect($e->errors())->first()[0]);
             throw $e; 
+        }
+
+        $nroManualLimpio = trim((string) $this->numeroRecetaManual);
+        if ($this->existeRecetaManualActiva($nroManualLimpio)) {
+            $mensajeDup = "La receta manual N° {$nroManualLimpio} ya fue registrada anteriormente.";
+            $this->addError('numeroRecetaManual', $mensajeDup);
+            $this->dispatch('alertaError', mensaje: $mensajeDup);
+            return;
         }
 
         $med = Medicamento::find($this->idMedicamentoManual);
@@ -1140,6 +1237,7 @@ class InyectablesRegister extends Component
             'id_medicamento'        => $this->idMedicamentoManual,
             'codigo_medicamento'    => $med ? $med->codigo_medicamento : '', 
             'medicamento_nombre'    => $med ? $med->nombre : 'Inyectable',
+            'concentracion'         => $med ? ($med->concentracion ?? '') : '',
             'id_via_parenteral'     => $this->idViaParenteralManual,
             'via_parenteral_nombre' => $via ? $via->nombre : 'General',
             'es_manual'             => true,
@@ -1230,6 +1328,11 @@ class InyectablesRegister extends Component
         if ($this->otros && !empty($this->obs_otros)) $obs[] = "Otros: {$this->obs_otros}";
 
         return implode(' | ', $obs);
+    }
+
+    public function volver()
+    {
+        return redirect()->route('enfermeria.inyectables.index');
     }
 
     public function cancelar()

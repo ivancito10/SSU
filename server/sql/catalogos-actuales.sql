@@ -20,10 +20,10 @@ SET client_min_messages = warning;
 SET row_security = off;
 
 --
--- Data for Name: soporte_tipos; Type: TABLE DATA; Schema: administracion; Owner: -
+-- Data for Name: soporte_tipos; Type: TABLE DATA; Schema: soporte; Owner: -
 --
 
-COPY administracion.soporte_tipos (id, nombre, estado, created_at, updated_at) FROM stdin;
+COPY soporte.soporte_tipos (id, nombre, estado, created_at, updated_at) FROM stdin;
 1	Problema de Hardware	t	2026-11-20 10:58:05.348653	2026-11-20 10:58:05.348653
 2	Sistemas Institucionales	t	2026-11-20 10:58:05.348653	2026-11-20 10:58:05.348653
 3	Programas y ofimáticas	t	2026-11-20 10:58:05.348653	2026-11-20 10:58:05.348653
@@ -32,10 +32,10 @@ COPY administracion.soporte_tipos (id, nombre, estado, created_at, updated_at) F
 
 
 --
--- Data for Name: soporte_tipo_opciones; Type: TABLE DATA; Schema: administracion; Owner: -
+-- Data for Name: soporte_tipo_opciones; Type: TABLE DATA; Schema: soporte; Owner: -
 --
 
-COPY administracion.soporte_tipo_opciones (id, id_tipo_soporte, nombre, estado, created_at, updated_at) FROM stdin;
+COPY soporte.soporte_tipo_opciones (id, id_tipo_soporte, nombre, estado, created_at, updated_at) FROM stdin;
 1	1	Monitor	t	2026-11-20 18:32:42.986621	2026-11-20 18:32:42.986621
 2	1	Teclado	t	2026-11-20 19:03:04.457726	2026-11-20 19:03:04.457726
 3	1	Mouse	t	2026-11-20 19:03:24.771023	2026-11-20 19:03:24.771023
@@ -53,10 +53,10 @@ COPY administracion.soporte_tipo_opciones (id, id_tipo_soporte, nombre, estado, 
 
 
 --
--- Data for Name: soportes_usuarios_roles; Type: TABLE DATA; Schema: administracion; Owner: -
+-- Data for Name: soportes_usuarios_roles; Type: TABLE DATA; Schema: soporte; Owner: -
 --
 
-COPY administracion.soportes_usuarios_roles (id_usuario, rol_soporte, estado) FROM stdin;
+COPY soporte.soportes_usuarios_roles (id_usuario, rol_soporte, estado) FROM stdin;
 22551	ADMINISTRADOR	t
 16451	OPERADOR	t
 48	TECNICO	t
@@ -81,17 +81,17 @@ COPY administracion.soportes_usuarios_roles (id_usuario, rol_soporte, estado) FR
 
 
 --
--- Name: soporte_tipo_opciones_id_seq; Type: SEQUENCE SET; Schema: administracion; Owner: -
+-- Name: soporte_tipo_opciones_id_seq; Type: SEQUENCE SET; Schema: soporte; Owner: -
 --
 
-SELECT pg_catalog.setval('administracion.soporte_tipo_opciones_id_seq', 13, true);
+SELECT pg_catalog.setval('soporte.soporte_tipo_opciones_id_seq', 13, true);
 
 
 --
--- Name: soporte_tipos_id_seq; Type: SEQUENCE SET; Schema: administracion; Owner: -
+-- Name: soporte_tipos_id_seq; Type: SEQUENCE SET; Schema: soporte; Owner: -
 --
 
-SELECT pg_catalog.setval('administracion.soporte_tipos_id_seq', 4, true);
+SELECT pg_catalog.setval('soporte.soporte_tipos_id_seq', 4, true);
 
 
 --

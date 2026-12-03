@@ -2,7 +2,7 @@
 
 ## 11.1 Vista general
 
-El módulo se compone de **14 tablas propias** en el esquema `administracion`, más dos tablas externas que solo se leen (`users` y `persona`). El diseño sigue un patrón **cabecera–ítem–asignación**:
+El módulo se compone de **14 tablas propias** en el esquema `soporte`, más dos tablas externas en `administracion` que solo se leen (`administracion.users` y `administracion.persona`). El diseño sigue un patrón **cabecera–ítem–asignación**:
 
 - `soporte_solicitudes` — cabecera del ticket (quién, dónde, en qué estado).
 - `soporte_solicitud_items` — uno o más problemas reportados.
