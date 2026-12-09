@@ -18,7 +18,7 @@
             </div>
 
             <div class="col-lg-6 col-md-6 col-sm-12 col-12 mt-2">
-                <label for="reporteFechaInicio">FECHA DESDE:</label>
+                <label for="reporteFechaInicio">FECHA DESDE: <span style="color:#cb4335;"><b>*</b></span></label>
                 <input type="date" id="reporteFechaInicio"
                     class="form-control input-comun <?php $__errorArgs = ['reporteFechaInicio'];
 $__bag = $errors->getBag($__errorArgs[1] ?? 'default');
@@ -28,19 +28,27 @@ $message = $__bag->first($__errorArgs[0]); ?> is-invalid <?php unset($message);
 if (isset($__messageOriginal)) { $message = $__messageOriginal; }
 endif;
 unset($__errorArgs, $__bag); ?>"
+                    <?php $__errorArgs = ['reporteFechaInicio'];
+$__bag = $errors->getBag($__errorArgs[1] ?? 'default');
+if ($__bag->has($__errorArgs[0])) :
+if (isset($message)) { $__messageOriginal = $message; }
+$message = $__bag->first($__errorArgs[0]); ?> style="border-color: #dc3545; box-shadow: 0 0 0 0.15rem rgba(220, 53, 69, 0.2);" <?php unset($message);
+if (isset($__messageOriginal)) { $message = $__messageOriginal; }
+endif;
+unset($__errorArgs, $__bag); ?>
                     wire:model="reporteFechaInicio" max="<?php echo e(now()->format('Y-m-d')); ?>">
                 <!--[if BLOCK]><![endif]--><?php $__errorArgs = ['reporteFechaInicio'];
 $__bag = $errors->getBag($__errorArgs[1] ?? 'default');
 if ($__bag->has($__errorArgs[0])) :
 if (isset($message)) { $__messageOriginal = $message; }
-$message = $__bag->first($__errorArgs[0]); ?> <div class="text-danger small"><b><?php echo e($message); ?></b></div> <?php unset($message);
+$message = $__bag->first($__errorArgs[0]); ?> <div class="text-danger small mt-1"><b><?php echo e($message); ?></b></div> <?php unset($message);
 if (isset($__messageOriginal)) { $message = $__messageOriginal; }
 endif;
 unset($__errorArgs, $__bag); ?><!--[if ENDBLOCK]><![endif]-->
             </div>
 
             <div class="col-lg-6 col-md-6 col-sm-12 col-12 mt-2">
-                <label for="reporteFechaFin">FECHA HASTA:</label>
+                <label for="reporteFechaFin">FECHA HASTA: <span style="color:#cb4335;"><b>*</b></span></label>
                 <input type="date" id="reporteFechaFin"
                     class="form-control input-comun <?php $__errorArgs = ['reporteFechaFin'];
 $__bag = $errors->getBag($__errorArgs[1] ?? 'default');
@@ -50,12 +58,20 @@ $message = $__bag->first($__errorArgs[0]); ?> is-invalid <?php unset($message);
 if (isset($__messageOriginal)) { $message = $__messageOriginal; }
 endif;
 unset($__errorArgs, $__bag); ?>"
+                    <?php $__errorArgs = ['reporteFechaFin'];
+$__bag = $errors->getBag($__errorArgs[1] ?? 'default');
+if ($__bag->has($__errorArgs[0])) :
+if (isset($message)) { $__messageOriginal = $message; }
+$message = $__bag->first($__errorArgs[0]); ?> style="border-color: #dc3545; box-shadow: 0 0 0 0.15rem rgba(220, 53, 69, 0.2);" <?php unset($message);
+if (isset($__messageOriginal)) { $message = $__messageOriginal; }
+endif;
+unset($__errorArgs, $__bag); ?>
                     wire:model="reporteFechaFin" max="<?php echo e(now()->format('Y-m-d')); ?>">
                 <!--[if BLOCK]><![endif]--><?php $__errorArgs = ['reporteFechaFin'];
 $__bag = $errors->getBag($__errorArgs[1] ?? 'default');
 if ($__bag->has($__errorArgs[0])) :
 if (isset($message)) { $__messageOriginal = $message; }
-$message = $__bag->first($__errorArgs[0]); ?> <div class="text-danger small"><b><?php echo e($message); ?></b></div> <?php unset($message);
+$message = $__bag->first($__errorArgs[0]); ?> <div class="text-danger small mt-1"><b><?php echo e($message); ?></b></div> <?php unset($message);
 if (isset($__messageOriginal)) { $message = $__messageOriginal; }
 endif;
 unset($__errorArgs, $__bag); ?><!--[if ENDBLOCK]><![endif]-->
@@ -72,7 +88,7 @@ unset($__errorArgs, $__bag); ?><!--[if ENDBLOCK]><![endif]-->
 
             <div class="col-12 mt-2">
                 <small class="text-muted"><i class="fas fa-info-circle mr-1"></i>
-                    Si deja las fechas vacías se exportarán todos los registros.</small>
+                    Seleccione el rango de fechas (Desde y Hasta) para generar el reporte.</small>
             </div>
         </div>
 

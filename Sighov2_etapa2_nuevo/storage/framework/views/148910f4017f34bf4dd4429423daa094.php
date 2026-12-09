@@ -9,14 +9,14 @@
         </div>
         <?php if (isset($component)) { $__componentOriginalfad65d4325f0c07f885b50adfae3442e = $component; } ?>
 <?php if (isset($attributes)) { $__attributesOriginalfad65d4325f0c07f885b50adfae3442e = $attributes; } ?>
-<?php $component = Illuminate\View\AnonymousComponent::resolve(['view' => 'components.atras-button','data' => ['wire:click' => 'cancelar','style' => 'margin-left: auto; padding-right:10px;']] + (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag ? (array) $attributes->getIterator() : [])); ?>
+<?php $component = Illuminate\View\AnonymousComponent::resolve(['view' => 'components.atras-button','data' => ['wire:click' => 'volver','style' => 'margin-left: auto; padding-right:10px;']] + (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag ? (array) $attributes->getIterator() : [])); ?>
 <?php $component->withName('atras-button'); ?>
 <?php if ($component->shouldRender()): ?>
 <?php $__env->startComponent($component->resolveView(), $component->data()); ?>
 <?php if (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag && $constructor = (new ReflectionClass(Illuminate\View\AnonymousComponent::class))->getConstructor()): ?>
 <?php $attributes = $attributes->except(collect($constructor->getParameters())->map->getName()->all()); ?>
 <?php endif; ?>
-<?php $component->withAttributes(['wire:click' => 'cancelar','style' => 'margin-left: auto; padding-right:10px;']); ?>ATRÁS <?php echo $__env->renderComponent(); ?>
+<?php $component->withAttributes(['wire:click' => 'volver','style' => 'margin-left: auto; padding-right:10px;']); ?>ATRÁS <?php echo $__env->renderComponent(); ?>
 <?php endif; ?>
 <?php if (isset($__attributesOriginalfad65d4325f0c07f885b50adfae3442e)): ?>
 <?php $attributes = $__attributesOriginalfad65d4325f0c07f885b50adfae3442e; ?>
@@ -668,7 +668,7 @@ unset($__errorArgs, $__bag); ?><!--[if ENDBLOCK]><![endif]-->
     <?php echo $__env->make('livewire.enfermeria.inyectables.modalEspecialistasLista', \Illuminate\Support\Arr::except(get_defined_vars(), ['__data', '__path']))->render(); ?>
     <?php echo $__env->make('livewire.enfermeria.inyectables.modalMedicamentosLista', \Illuminate\Support\Arr::except(get_defined_vars(), ['__data', '__path']))->render(); ?>
 
-    <div wire:loading wire:target="setTipoReceta,buscarRecetaSistema,agregarInyeccionSistema,agregarInyeccionManual,quitarInyeccion,guardarAtencion,abrirModalPacientes,abrirModalEspecialistas,abrirModalMedicamentos,cancelar,pacienteSeleccionado,especialistaSeleccionado,medicamentoInyectableSeleccionado">
+    <div wire:loading wire:target="setTipoReceta,buscarRecetaSistema,agregarInyeccionSistema,agregarInyeccionManual,quitarInyeccion,guardarAtencion,abrirModalPacientes,abrirModalEspecialistas,abrirModalMedicamentos,volver,cancelar,pacienteSeleccionado,especialistaSeleccionado,medicamentoInyectableSeleccionado">
         <?php if (isset($component)) { $__componentOriginal4ecd79f71a8361a29327da669d3faedc = $component; } ?>
 <?php if (isset($attributes)) { $__attributesOriginal4ecd79f71a8361a29327da669d3faedc = $attributes; } ?>
 <?php $component = App\View\Components\CargandoDos::resolve([] + (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag ? (array) $attributes->getIterator() : [])); ?>

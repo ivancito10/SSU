@@ -115,7 +115,7 @@
                     </div>
                     <div class="row">
                         <div class="col-lg-12 col-md-12 col-sm-12 col-12">
-                            <div class="d-flex flex-wrap justify-content-around py-2">
+                            <div class="row py-2 px-1">
                                 <?php
                                     $procedimientosLista = [
                                         'curacion_plana'      => 'Curación Plana',
@@ -124,21 +124,29 @@
                                         'retiro_puntos'       => 'Retiro de Puntos',
                                         'prueba_sensibilidad' => 'Prueba Sensibilidad',
                                         'sangria'             => 'Sangría',
+                                        'signos_vitales'      => 'Signos Vitales',
+                                        'tx_vo'               => 'Tx VO',
+                                        'orientacion_salud'   => 'Orientación Salud',
+                                        'vendajes'            => 'Vendajes',
+                                        'nebulizacion'        => 'Nebulización',
+                                        'otros'               => 'Otros',
                                     ];
                                 ?>
                                 <!--[if BLOCK]><![endif]--><?php $__currentLoopData = $procedimientosLista; $__env->addLoop($__currentLoopData); foreach($__currentLoopData as $campo => $etiqueta): $__env->incrementLoopIndices(); $loop = $__env->getLastLoop(); ?>
-                                    <!--[if BLOCK]><![endif]--><?php if($detalleAtencion['procedimiento'][$campo]): ?>
-                                        <span class="m-1"
-                                            style="background-color:#1B950E; color:white; padding:5px 12px; border-radius:10px; font-size: 13px;">
-                                            <i class="fas fa-check-circle mr-1"></i><b><?php echo e($etiqueta); ?></b>
-                                        </span>
-                                    <?php else: ?>
-                                        <span class="m-1"
-                                            style="background-color:#e9ecef; color:#6c757d; padding:5px 12px; border-radius:10px; font-size: 13px;">
-                                            <i class="fas fa-circle mr-1" style="font-size: 9px;"></i><?php echo e($etiqueta); ?>
+                                    <div class="col-lg-3 col-md-4 col-sm-6 col-12 mb-2 px-1">
+                                        <!--[if BLOCK]><![endif]--><?php if(!empty($detalleAtencion['procedimiento'][$campo])): ?>
+                                            <div class="w-100 text-center"
+                                                style="background-color:#1B950E; color:white; padding:6px 10px; border-radius:8px; font-size: 12.5px;">
+                                                <i class="fas fa-check-circle mr-1"></i><b><?php echo e($etiqueta); ?></b>
+                                            </div>
+                                        <?php else: ?>
+                                            <div class="w-100 text-center"
+                                                style="background-color:#e9ecef; color:#6c757d; padding:6px 10px; border-radius:8px; font-size: 12.5px;">
+                                                <i class="fas fa-circle mr-1" style="font-size: 8px;"></i><?php echo e($etiqueta); ?>
 
-                                        </span>
-                                    <?php endif; ?><!--[if ENDBLOCK]><![endif]-->
+                                            </div>
+                                        <?php endif; ?><!--[if ENDBLOCK]><![endif]-->
+                                    </div>
                                 <?php endforeach; $__env->popLoop(); $loop = $__env->getLastLoop(); ?><!--[if ENDBLOCK]><![endif]-->
                             </div>
                         </div>

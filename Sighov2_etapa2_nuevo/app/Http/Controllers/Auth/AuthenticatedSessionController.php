@@ -102,9 +102,14 @@ class AuthenticatedSessionController extends Controller
         $request->session()->forget('nest_access_token');
 
         try {
+            $nestUrl = $this->nestBaseUrl();
+            if ($nestUrl === '') {
+                throw new \RuntimeException('SERVICES_NESTJS_URL no está configurado en .env');
+            }
+
             $respNest = Http::timeout(5)
                 ->acceptJson()
-                ->post($this->nestBaseUrl() . '/auth/login', [
+                ->post($nestUrl . '/auth/login', [
                     'username' => $identificador,
                     'password' => $passwordPlano,
                 ]);
@@ -139,7 +144,10 @@ class AuthenticatedSessionController extends Controller
      */
     private function nestBaseUrl(): string
     {
-        $url = rtrim(config('services.nestjs.url', 'http://localhost:3000/api'), '/');
+        $url = rtrim(trim((string) config('services.nestjs.url', '')), '/');
+        if ($url === '') {
+            return '';
+        }
         return str_ends_with($url, '/api') ? $url : $url . '/api';
     }
 

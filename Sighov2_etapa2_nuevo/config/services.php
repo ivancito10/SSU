@@ -39,5 +39,11 @@ return [
     'rembg' => [
     'url' => env('REMBG_API_URL', 'http://172.16.0.247:5000/api'),
     ],
-    
+
+    'nestjs' => [
+        'url'      => env('SERVICES_NESTJS_URL', env('SERVICES_NEST_URL')),
+        'username' => env('SERVICES_NESTJS_USERNAME', env('SERVICES_NEST_USERNAME')),
+        'password' => env('SERVICES_NESTJS_PASSWORD', env('SERVICES_NEST_PASSWORD')),
+    ],
+
 ];

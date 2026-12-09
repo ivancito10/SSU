@@ -580,59 +580,6 @@ return [
             ],
         ],
         [
-            'text' => 'Atención Médica',
-            'url' => '',
-            'icon' => 'fas fa-fw fa-hospital-user text-warning',
-            'submenu' => [
-                [
-                    'text' => 'Consulta Externa',
-                    'url' => 'atencion_medica/consulta_externa/index',
-                    'icon' => 'nav-icon fas fa-user-md text-success ml-2',
-                    'icon' => 'nav-icon fas fa-user-md text-success ml-2',
-                    'can' => 'menu.consulta_externa',
-                ],
-                [
-                    'text' => 'Epidemiología',
-                    'url' => 'atencion_medica/epidemiologia/index',
-                    'icon' => 'nav-icon fas fa-virus text-red ml-2',
-                    'icon' => 'nav-icon fas fa-virus text-red ml-2',
-                    'can' => 'menu.epidemiologia',
-                ],
-                [
-                    'text' => 'Otras Consultas',
-                    'url' => 'atencion_medica/otras_consultas/index',
-                    'icon' => 'nav-icon fas fa-hospital text-default ml-2',
-                    'icon' => 'nav-icon fas fa-hospital text-default ml-2',
-                    'can' => 'menu.otras_consultas',
-                ],
-                [
-                    'text' => 'Bajas Médicas',
-                    'url' => 'atencion_medica/bajas_medicas/index',
-                    'icon' => 'nav-icon fas fa-file-medical text-default ml-2',
-                    'icon' => 'nav-icon fas fa-file-medical text-default ml-2',
-                    'can' => 'menu.bajas_medicas',
-
-                ],
-                [
-                    'text' => 'Variables',
-                    'url' => 'atencion_medica/variables/index',
-                    'icon' => 'nav-icon fas fa-puzzle-piece text-default ml-2',
-                    'icon' => 'nav-icon fas fa-puzzle-piece text-default ml-2',
-                    //'can' => 'menu.variables',
-                    'can' => 'super-admin-only',
-                ],
-                [
-                    'text' => 'Especialidad - Variable',
-                    'url' => 'atencion_medica/especialidad_variables/index',
-                    'icon' => 'nav-icon fas fa-sliders-h text-default ml-2',
-                    'icon' => 'nav-icon fas fa-sliders-h text-default ml-2',
-                    'can' => 'menu.variables_especialidades',
-
-                ],
-
-            ],
-        ],
-        [
             'text' => 'Imagenología',
             'icon' => 'nav-icon fas fa-image text-blue',
             'url' => '',

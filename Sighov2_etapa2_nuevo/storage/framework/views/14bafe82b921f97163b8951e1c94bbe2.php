@@ -92,13 +92,16 @@ if (isset($__slots)) unset($__slots);
         }, 150);
     }
 
-    $(document).on('hidden.bs.modal', '#verListaEspecialistas', function () {
-        if ($('#modalRegistrarInyeccion').hasClass('show')) {
-            while ($('.modal-backdrop').length > 1) {
-                $('.modal-backdrop').last().remove();
+    document.addEventListener('DOMContentLoaded', () => {
+        if (typeof $ === 'undefined') return;
+        $(document).on('hidden.bs.modal', '#verListaEspecialistas', function () {
+            if ($('#modalRegistrarInyeccion').hasClass('show')) {
+                while ($('.modal-backdrop').length > 1) {
+                    $('.modal-backdrop').last().remove();
+                }
+                $('body').addClass('modal-open');
             }
-            $('body').addClass('modal-open');
-        }
+        });
     });
 </script>
 <?php /**PATH C:\Users\TIC-HP\SSU\Sighov2_etapa2_nuevo\resources\views/livewire/enfermeria/inyectables/modalEspecialistasLista.blade.php ENDPATH**/ ?>

@@ -2,6 +2,8 @@
 
 namespace App\Services;
 
+use Illuminate\Http\Client\Response;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 
@@ -11,7 +13,11 @@ class EnfermeriaNestService
 
     public function __construct()
     {
-        $url = config('services.nestjs.url', 'http://localhost:3000/api');
+        $url = trim((string) config('services.nestjs.url', ''));
+        if ($url === '') {
+            $this->baseUrl = '';
+            return;
+        }
         $this->baseUrl = rtrim($url, '/');
         if (!str_ends_with($this->baseUrl, '/api')) {
             $this->baseUrl .= '/api';
@@ -19,56 +25,147 @@ class EnfermeriaNestService
     }
 
     /**
-     * Obtiene el token emitido por NestJS almacenado en la sesión
+     * Clave de caché aislada por URL base para no reutilizar tokens al cambiar de entorno en .env
      */
-    protected function getToken(): string
+    protected function cacheTokenKey(): string
     {
-        return (string) session('nest_access_token', '');
+        return 'nestjs_service_token_' . md5($this->baseUrl);
     }
 
-    public function obtenerPacientePorId(int $idPersona): ?array
+    /**
+     * Obtiene el JWT de NestJS desde sesión, caché o autenticando con las credenciales de config('services.nestjs.*').
+     */
+    protected function getToken(bool $forzarRenovacion = false): string
     {
-        $token = $this->getToken();
+        if ($this->baseUrl === '') {
+            Log::error('EnfermeriaNestService: SERVICES_NESTJS_URL no está configurado en .env');
+            return '';
+        }
 
-        if ($token === '') {
-            Log::warning("EnfermeriaNestService: sin token en sesión para paciente #{$idPersona}");
-            return null;
+        $cacheKey = $this->cacheTokenKey();
+
+        if (!$forzarRenovacion) {
+            $tokenSesion = (string) session('nest_access_token', '');
+            if ($tokenSesion !== '') {
+                return $tokenSesion;
+            }
+
+            $tokenCompartido = (string) session('access_token', '');
+            if ($tokenCompartido !== '') {
+                return $tokenCompartido;
+            }
+
+            $tokenCache = (string) Cache::get($cacheKey, '');
+            if ($tokenCache !== '') {
+                return $tokenCache;
+            }
+        } else {
+            session()->forget('nest_access_token');
+            Cache::forget($cacheKey);
+        }
+
+        $username = (string) config('services.nestjs.username', '');
+        $password = (string) config('services.nestjs.password', '');
+
+        if ($username === '' || $password === '') {
+            return '';
         }
 
         try {
-            $response = Http::withToken($token)
+            $response = Http::withoutVerifying()
                 ->acceptJson()
                 ->timeout(5)
-                ->get("{$this->baseUrl}/pacientes/{$idPersona}");
+                ->post("{$this->baseUrl}/auth/login", [
+                    'username' => $username,
+                    'password' => $password,
+                ]);
 
-            if ($response->status() === 401) {
-                // Token inválido o vencido: se invalida para no reintentar en cada fila
-                session()->forget('nest_access_token');
+            if ($response->successful()) {
+                $token = (string) ($response->json('accessToken') ?? $response->json('access_token') ?? '');
+                if ($token !== '') {
+                    Cache::put($cacheKey, $token, now()->addHours(7));
+                    session(['nest_access_token' => $token]);
+                    return $token;
+                }
+            }
+
+            Log::warning("EnfermeriaNestService: login automático falló con HTTP {$response->status()}");
+        } catch (\Throwable $e) {
+            Log::warning('EnfermeriaNestService: error en login automático: ' . $e->getMessage());
+        }
+
+        return '';
+    }
+
+    /**
+     * Ejecuta una petición HTTP hacia NestJS con Bearer token y reintento único si responde 401.
+     */
+    protected function requestWithAuth(string $method, string $path, array $payload = [], int $timeout = 5): ?Response
+    {
+        $token = $this->getToken();
+        if ($token === '') {
+            return null;
+        }
+
+        $endpoint = "{$this->baseUrl}/" . ltrim($path, '/');
+        $metodo = strtolower($method);
+
+        $response = Http::withToken($token)
+            ->withoutVerifying()
+            ->acceptJson()
+            ->timeout($timeout)
+            ->{$metodo}($endpoint, $payload);
+
+        if ($response->status() === 401) {
+            $nuevoToken = $this->getToken(true);
+            if ($nuevoToken === '') {
                 Log::warning('EnfermeriaNestService: 401 de NestJS, token descartado');
                 return null;
             }
 
+            $response = Http::withToken($nuevoToken)
+                ->withoutVerifying()
+                ->acceptJson()
+                ->timeout($timeout)
+                ->{$metodo}($endpoint, $payload);
+        }
+
+        return $response;
+    }
+
+    /**
+     * Extrae el arreglo útil de respuestas envueltas en especialista/data/datos.
+     */
+    protected function unwrapNestedData(mixed $body): ?array
+    {
+        if (!is_array($body)) {
+            return null;
+        }
+
+        foreach (['especialista', 'data', 'datos'] as $clave) {
+            if (isset($body[$clave]) && is_array($body[$clave])) {
+                if (isset($body[$clave]['especialista']) && is_array($body[$clave]['especialista'])) {
+                    return $body[$clave]['especialista'];
+                }
+                return $body[$clave];
+            }
+        }
+
+        return $body;
+    }
+
+    public function obtenerPacientePorId(int $idPersona): ?array
+    {
+        try {
+            $response = $this->requestWithAuth('get', "pacientes/{$idPersona}", [], 5);
+
+            if (!$response) {
+                Log::warning("EnfermeriaNestService: sin token válido para paciente #{$idPersona}");
+                return null;
+            }
+
             if ($response->successful()) {
-                $body = $response->json();
-                if (!is_array($body)) {
-                    return null;
-                }
-                if (isset($body['especialista']) && is_array($body['especialista'])) {
-                    return $body['especialista'];
-                }
-                if (isset($body['data']['especialista']) && is_array($body['data']['especialista'])) {
-                    return $body['data']['especialista'];
-                }
-                if (isset($body['datos']['especialista']) && is_array($body['datos']['especialista'])) {
-                    return $body['datos']['especialista'];
-                }
-                if (isset($body['data']) && is_array($body['data'])) {
-                    return $body['data'];
-                }
-                if (isset($body['datos']) && is_array($body['datos'])) {
-                    return $body['datos'];
-                }
-                return $body;
+                return $this->unwrapNestedData($response->json());
             }
 
             Log::warning("EnfermeriaNestService: HTTP {$response->status()} en paciente #{$idPersona}");
@@ -81,28 +178,14 @@ class EnfermeriaNestService
 
     public function buscarPacientes(?string $termino = '', int $page = 1, int $limit = 20): array
     {
-        $token = $this->getToken();
-
-        if ($token === '') {
-            return ['data' => [], 'meta' => []];
-        }
-
         try {
-            $response = Http::withToken($token)
-                ->acceptJson()
-                ->timeout(5)
-                ->get("{$this->baseUrl}/pacientes", [
-                    'q'     => trim($termino ?? ''),
-                    'page'  => $page,
-                    'limit' => $limit,
-                ]);
+            $response = $this->requestWithAuth('get', 'pacientes', [
+                'q'     => trim($termino ?? ''),
+                'page'  => $page,
+                'limit' => $limit,
+            ], 5);
 
-            if ($response->status() === 401) {
-                session()->forget('nest_access_token');
-                return ['data' => [], 'meta' => []];
-            }
-
-            if ($response->successful()) {
+            if ($response && $response->successful()) {
                 $data = $response->json();
                 return isset($data['data']) ? $data : ['data' => $data, 'meta' => []];
             }
@@ -115,24 +198,10 @@ class EnfermeriaNestService
 
     public function listarEspecialistasHabilitados(): array
     {
-        $token = $this->getToken();
-
-        if ($token === '') {
-            return [];
-        }
-
         try {
-            $response = Http::withToken($token)
-                ->acceptJson()
-                ->timeout(5)
-                ->get("{$this->baseUrl}/s1/plataforma/listar_especialistas_habilitados");
+            $response = $this->requestWithAuth('get', 's1/plataforma/listar_especialistas_habilitados', [], 5);
 
-            if ($response->status() === 401) {
-                session()->forget('nest_access_token');
-                return [];
-            }
-
-            if ($response->successful()) {
+            if ($response && $response->successful()) {
                 $body = $response->json();
                 return $body['data'] ?? $body ?? [];
             }
@@ -142,16 +211,12 @@ class EnfermeriaNestService
             return [];
         }
     }
+
     /**
      * Obtiene especialistas activos con opción de búsqueda por nombre o especialidad
      */
     public function obtenerEspecialistas(string $termino = '', int $limite = 100): array
     {
-        $token = $this->getToken();
-        if ($token === '') {
-            return [];
-        }
-
         try {
             $query = [
                 'limite' => min(max($limite, 1), 100),
@@ -162,23 +227,14 @@ class EnfermeriaNestService
                 $query['buscar'] = trim($termino);
             }
 
-            $response = Http::withToken($token)
-                ->withoutVerifying()
-                ->acceptJson()
-                ->timeout(10)
-                ->get("{$this->baseUrl}/especialistas", $query);
+            $response = $this->requestWithAuth('get', 'especialistas', $query, 10);
 
-            if ($response->status() === 401) {
-                session()->forget('nest_access_token');
-                return [];
-            }
-
-            if ($response->successful()) {
+            if ($response && $response->successful()) {
                 $body = $response->json();
                 return $body['datos'] ?? $body['data'] ?? $body ?? [];
             }
         } catch (\Throwable $e) {
-            Log::warning("Error al consultar especialistas en Nest: " . $e->getMessage());
+            Log::warning('Error al consultar especialistas en Nest: ' . $e->getMessage());
         }
 
         return [];
@@ -186,44 +242,11 @@ class EnfermeriaNestService
 
     public function obtenerEspecialistaPorId(int $idEspecialista): ?array
     {
-        $token = $this->getToken();
-        if ($token === '') {
-            return null;
-        }
-
         try {
-            $response = Http::withToken($token)
-                ->withoutVerifying()
-                ->acceptJson()
-                ->timeout(5)
-                ->get("{$this->baseUrl}/especialistas/{$idEspecialista}");
+            $response = $this->requestWithAuth('get', "especialistas/{$idEspecialista}", [], 5);
 
-            if ($response->status() === 401) {
-                session()->forget('nest_access_token');
-                return null;
-            }
-
-            if ($response->successful()) {
-                $body = $response->json();
-                if (!is_array($body)) {
-                    return null;
-                }
-                if (isset($body['especialista']) && is_array($body['especialista'])) {
-                    return $body['especialista'];
-                }
-                if (isset($body['data']['especialista']) && is_array($body['data']['especialista'])) {
-                    return $body['data']['especialista'];
-                }
-                if (isset($body['datos']['especialista']) && is_array($body['datos']['especialista'])) {
-                    return $body['datos']['especialista'];
-                }
-                if (isset($body['data']) && is_array($body['data'])) {
-                    return $body['data'];
-                }
-                if (isset($body['datos']) && is_array($body['datos'])) {
-                    return $body['datos'];
-                }
-                return $body;
+            if ($response && $response->successful()) {
+                return $this->unwrapNestedData($response->json());
             }
         } catch (\Throwable $e) {
             Log::warning("Error al consultar especialista #{$idEspecialista} en Nest: " . $e->getMessage());
@@ -243,21 +266,11 @@ class EnfermeriaNestService
         }
 
         try {
-            $token = $this->getToken();
-            $http = Http::withoutVerifying()
-                ->acceptJson()
-                ->timeout(8);
-
-            if ($token !== '') {
-                $http = $http->withToken($token);
-            }
-
-            $response = $http->post("{$this->baseUrl}/pacientes/verificar-rentistas", [
+            $response = $this->requestWithAuth('post', 'pacientes/verificar-rentistas', [
                 'idsPersonas' => $ids,
-            ]);
+            ], 8);
 
-            if ($response->status() === 401) {
-                session()->forget('nest_access_token');
+            if (!$response) {
                 return [];
             }
 

@@ -42,12 +42,15 @@
         }, 150);
     }
 
-    $(document).on('hidden.bs.modal', '#verListaEspecialistas', function () {
-        if ($('#modalRegistrarInyeccion').hasClass('show')) {
-            while ($('.modal-backdrop').length > 1) {
-                $('.modal-backdrop').last().remove();
+    document.addEventListener('DOMContentLoaded', () => {
+        if (typeof $ === 'undefined') return;
+        $(document).on('hidden.bs.modal', '#verListaEspecialistas', function () {
+            if ($('#modalRegistrarInyeccion').hasClass('show')) {
+                while ($('.modal-backdrop').length > 1) {
+                    $('.modal-backdrop').last().remove();
+                }
+                $('body').addClass('modal-open');
             }
-            $('body').addClass('modal-open');
-        }
+        });
     });
 </script>
