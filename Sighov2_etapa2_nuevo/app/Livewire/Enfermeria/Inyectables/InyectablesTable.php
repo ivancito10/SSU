@@ -240,7 +240,8 @@ final class InyectablesTable extends PowerGridComponent
             ')
             ->class('btn btn-blue')
             ->tooltip('VER ATENCIÓN')
-            ->dispatch('verInyeccion', ['id' => $row->id]);
+            ->dispatch('verInyeccion', ['id' => $row->id])
+            ->can(allowed: auth()->user()->can('ver.inyecciones'));
 
         // Botón Editar (solo si el registro está activo)
         if ($row->estado) {
@@ -251,7 +252,8 @@ final class InyectablesTable extends PowerGridComponent
                         </svg>')
                 ->class('btn btn-orange')
                 ->tooltip('EDITAR ATENCIÓN')
-                ->dispatch('editarInyeccion', ['id' => $row->id]);
+                ->dispatch('editarInyeccion', ['id' => $row->id])
+                ->can(allowed: auth()->user()->can('editar.inyecciones'));
         }
 
         // Botón Anular / Habilitar según el estado
@@ -262,7 +264,8 @@ final class InyectablesTable extends PowerGridComponent
                     </svg>')
                 ->class('btn btn-red')
                 ->tooltip('ANULAR ATENCIÓN')
-                ->dispatch('cambiarEstadoInyeccion', ['id' => $row->id]);
+                ->dispatch('cambiarEstadoInyeccion', ['id' => $row->id])
+                ->can(allowed: auth()->user()->can('anular.inyecciones'));
         } else {
             $botones[] = Button::add('activar')
                 ->slot('<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-check-lg" viewBox="0 0 16 16">
@@ -270,7 +273,8 @@ final class InyectablesTable extends PowerGridComponent
                         </svg>')
                 ->class('btn btn-green')
                 ->tooltip('HABILITAR ATENCIÓN')
-                ->dispatch('cambiarEstadoInyeccion', ['id' => $row->id]);
+                ->dispatch('cambiarEstadoInyeccion', ['id' => $row->id])
+                ->can(allowed: auth()->user()->can('habilitar.inyecciones'));
         }
 
         return $botones;

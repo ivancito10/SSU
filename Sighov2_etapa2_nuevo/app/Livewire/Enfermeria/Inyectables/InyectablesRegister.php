@@ -515,14 +515,6 @@ class InyectablesRegister extends Component
         $this->recetaSistemaEncontrada   = [];
         $this->medicamentosRecetaSistema = [];
 
-        if (empty($this->inyeccionesIngresados)) {
-            $this->nombreCompletoPaciente = '';
-            $this->matriculaPaciente      = '';
-            $this->ciPaciente             = '';
-            $this->idPersona              = null;
-            $this->idEspecialista         = null;
-        }
-
         try {
             // 2. Buscar comparando solo los dígitos después de los ceros a la izquierda (ej: BD '01589' == '1589')
             $receta = \App\Models\ConsultaExterna\Receta::whereRaw(
@@ -542,6 +534,60 @@ class InyectablesRegister extends Component
                 return;
             }
 
+            // === IMPEDIR MEZCLAR PACIENTES ===
+            if (!empty($this->inyeccionesIngresados)) {
+                $idPacienteEnLista = $this->inyeccionesIngresados[0]['id_persona'];
+
+                if ((int) $receta->id_persona !== (int) $idPacienteEnLista) {
+                    $this->dispatch('alertaError', mensaje: 'No puede combinar recetas de diferentes pacientes. Guarde o cancele las inyecciones actuales.');
+                    $this->nroRecetaBusqueda = '';
+                    return;
+                }
+            }
+
+            // 3. Consultar detalles y verificar primero si la receta tiene inyectables
+            $detalles = \App\Models\ConsultaExterna\RecetaMedicamento::where('id_receta', $receta->id)->get();
+
+            if ($detalles->isEmpty()) {
+                $this->dispatch('alertaError', mensaje: "La receta N° {$termino} no contiene medicamentos de tipo inyectable.");
+                $this->nroRecetaBusqueda = '';
+                return;
+            }
+
+            $medicamentosInyectables = \App\Models\Farmacia\Medicamento::whereIn('id', $detalles->pluck('id_medicamento')->unique()->filter())
+                ->where(function ($q) {
+                    $q->where('forma_farmaceutica', 'ILIKE', '%Inyectable%')
+                      ->orWhere('nombre', 'ILIKE', '%Inyectable%');
+                })
+                ->get()
+                ->keyBy('id');
+
+            $inyectablesTotales = [];
+            foreach ($detalles as $det) {
+                $med = $medicamentosInyectables->get($det->id_medicamento);
+                if (!$med) {
+                    continue;
+                }
+
+                $inyectablesTotales[] = [
+                    'id_detalle'        => $det->id,
+                    'id_medicamento'    => $det->id_medicamento,
+                    'codigo'            => $med->codigo_medicamento ?? '',
+                    'nombre'            => $med->nombre ?? 'Medicamento Inyectable',
+                    'concentracion'     => $med->concentracion ?? '',
+                    'cantidad'          => $det->cantidad ?? 1,
+                    'via_sugerida'      => $det->forma_adm ?? '',
+                    'id_via_parenteral' => '',
+                ];
+            }
+
+            // Si desde el inicio no tiene ningún inyectable, informarlo antes de validar uso previo
+            if (empty($inyectablesTotales)) {
+                $this->dispatch('alertaError', mensaje: "La receta N° {$termino} no contiene medicamentos de tipo inyectable.");
+                $this->nroRecetaBusqueda = '';
+                return;
+            }
+
             // === IMPEDIR REGISTRAR UNA RECETA DEL SISTEMA YA REGISTRADA ===
             $yaRegistrada = RegistroInyeccion::where('id_receta', $receta->id)
                 ->where('estado', true)
@@ -556,25 +602,27 @@ class InyectablesRegister extends Component
                 return;
             }
 
-            // === IMPEDIR MEZCLAR PACIENTES ===
-            // Si ya hay inyecciones en la lista, verificamos que el id_persona sea el mismo
-            if (!empty($this->inyeccionesIngresados)) {
-                $idPacienteEnLista = $this->inyeccionesIngresados[0]['id_persona'];
+            // Filtrar los inyectables de ESTA receta que aún no están en la tabla inferior
+            $detallesYaAgregados = collect($this->inyeccionesIngresados)
+                ->pluck('item_receta_original.id_detalle')
+                ->filter()
+                ->all();
 
-                if ((int)$receta->id_persona !== (int)$idPacienteEnLista) {
-                    $this->dispatch('alertaError', mensaje: 'No puede combinar recetas de diferentes pacientes. Guarde o cancele las inyecciones actuales.');
-                    // Limpiamos el buscador para evitar confusiones
-                    $this->nroRecetaBusqueda = ''; 
-                    return; // Abortamos la búsqueda
-                }
+            $inyectables = array_values(array_filter(
+                $inyectablesTotales,
+                fn (array $item) => !in_array($item['id_detalle'], $detallesYaAgregados)
+            ));
+
+            if (empty($inyectables)) {
+                $this->dispatch('alertaError', mensaje: 'Todos los inyectables de esta receta ya fueron agregados a la lista.');
+                return;
             }
-            // =======================================================
 
+            // 4. Recién cuando hay inyectables disponibles, actualizar datos de receta y paciente
             $this->recetaSistemaEncontrada = $receta->toArray();
             $this->idPersona = $receta->id_persona;
             $this->idEspecialista = $receta->id_especialista;
 
-            // 3. Obtener paciente exclusivamente desde el microservicio NestJS (Etapa 1)
             $this->nombreCompletoPaciente = "ASEGURADO SSU #{$receta->id_persona}";
             $this->matriculaPaciente      = 'S/M';
             $this->ciPaciente             = 'S/C';
@@ -590,65 +638,6 @@ class InyectablesRegister extends Component
                 }
             } catch (\Throwable $e) {
                 \Illuminate\Support\Facades\Log::warning("Error NestJS al obtener paciente {$receta->id_persona}: " . $e->getMessage());
-            }
-
-            // 4. Consultar los detalles de medicamentos de la receta
-            $detalles = \App\Models\ConsultaExterna\RecetaMedicamento::where('id_receta', $receta->id)->get();
-
-            if ($detalles->isEmpty()) {
-                $this->dispatch('alertaError', mensaje: 'La receta existe pero no tiene medicamentos prescritos.');
-                return;
-            }
-
-            // === NUEVA VALIDACIÓN: OBTENER LOS DETALLES QUE YA ESTÁN EN LA TABLA INFERIOR ===
-            $detallesYaAgregados = collect($this->inyeccionesIngresados)
-                ->pluck('item_receta_original.id_detalle')
-                ->filter()
-                ->toArray();
-            // ===================================================================================
-
-            // 5. Mapear filtrando ÚNICAMENTE los medicamentos cuya forma farmacéutica sea "Inyectable"
-            $inyectables = [];
-            foreach ($detalles as $det) {
-                
-                // === EVITAR DUPLICADOS ===
-                // Si este detalle de receta ya está en la tabla de abajo, lo saltamos
-                if (in_array($det->id, $detallesYaAgregados)) {
-                    continue;
-                }
-
-                $med = \App\Models\Farmacia\Medicamento::where('id', $det->id_medicamento)
-                    ->where(function($q) {
-                        $q->where('forma_farmaceutica', 'ILIKE', '%Inyectable%')
-                          ->orWhere('nombre', 'ILIKE', '%Inyectable%');
-                    })
-                    ->first();
-
-                // Si no es inyectable, se omite
-                if (!$med) {
-                    continue;
-                }
-
-                $inyectables[] = [
-                    'id_detalle'        => $det->id,
-                    'id_medicamento'    => $det->id_medicamento,
-                    'codigo'            => $med->codigo_medicamento ?? '',
-                    'nombre'            => $med->nombre ?? 'Medicamento Inyectable',
-                    'concentracion'     => $med->concentracion ?? '',
-                    'cantidad'          => $det->cantidad ?? 1,
-                    'via_sugerida'      => $det->forma_adm ?? '',
-                    'id_via_parenteral' => '',
-                ];
-            }
-
-            if (empty($inyectables)) {
-                // Si la receta existe pero todos sus inyectables ya están en la lista inferior
-                if (!empty($detallesYaAgregados)) {
-                    $this->dispatch('alertaError', mensaje: 'Todos los inyectables de esta receta ya fueron agregados a la lista.');
-                } else {
-                    $this->dispatch('alertaError', mensaje: 'La receta no contiene medicamentos de tipo inyectable.');
-                }
-                return;
             }
 
             $this->medicamentosRecetaSistema = $inyectables;
