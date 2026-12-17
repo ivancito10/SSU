@@ -3,6 +3,7 @@
   });
 
   document.addEventListener('keydown', function(e) {
+    if (!e.key) return;
     // Convertir tecla a minúscula por compatibilidad
     const key = e.key.toLowerCase();
 

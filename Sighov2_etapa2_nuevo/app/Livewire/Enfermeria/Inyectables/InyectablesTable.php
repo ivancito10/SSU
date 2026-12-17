@@ -64,33 +64,30 @@ final class InyectablesTable extends PowerGridComponent
                 }
             }
 
-            // 2. Aplicar el filtro a la consulta principal
-            $query->where(function ($q) use ($busqueda, $idsPersonas) {
-                
-                // Si el buscador de NestJS encontró pacientes, iniciamos buscando por esos IDs
+            // 2. Aplicar el filtro a la consulta principal usando Eloquent ORM puro
+            $soloDigitos = preg_replace('/[^0-9]/', '', $busqueda);
+            $esNumerico = $soloDigitos !== '' && $soloDigitos === $busqueda;
+
+            $query->where(function ($q) use ($busqueda, $idsPersonas, $esNumerico) {
+                $tieneCondicion = false;
+
                 if (!empty($idsPersonas)) {
                     $q->whereIn('id_persona', $idsPersonas);
-                    
-                    // O busca por número de receta (forzando la conversión a TEXTO para evitar el error de Postgres)
-                    $q->orWhereHas('receta', function ($qReceta) use ($busqueda) {
-                        $qReceta->whereRaw('nro_receta::text ILIKE ?', ["%{$busqueda}%"]);
-                    });
-                    
-                    // O busca por receta manual
-                    $q->orWhereHas('recetaManual', function ($qRecManual) use ($busqueda) {
-                        $qRecManual->whereRaw('numero_receta::text ILIKE ?', ["%{$busqueda}%"]);
-                    });
-                    
-                } else {
-                    // Si NO se encontraron pacientes, buscamos únicamente por los números de receta
-                    $q->whereHas('receta', function ($qReceta) use ($busqueda) {
-                        $qReceta->whereRaw('nro_receta::text ILIKE ?', ["%{$busqueda}%"]);
-                    });
-                    
-                    $q->orWhereHas('recetaManual', function ($qRecManual) use ($busqueda) {
-                        $qRecManual->whereRaw('numero_receta::text ILIKE ?', ["%{$busqueda}%"]);
-                    });
+                    $tieneCondicion = true;
                 }
+
+                if ($esNumerico) {
+                    $metodo = $tieneCondicion ? 'orWhereHas' : 'whereHas';
+                    $q->{$metodo}('receta', function ($qReceta) use ($busqueda) {
+                        $qReceta->where('nro_receta', (int) $busqueda);
+                    });
+                    $tieneCondicion = true;
+                }
+
+                $metodoManual = $tieneCondicion ? 'orWhereHas' : 'whereHas';
+                $q->{$metodoManual}('recetaManual', function ($qRecManual) use ($busqueda) {
+                    $qRecManual->where('numero_receta', 'ILIKE', "%{$busqueda}%");
+                });
             });
         }
 

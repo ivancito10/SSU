@@ -108,16 +108,18 @@
             }
         });
     </script>
-    <script src="https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js" defer></script>
-    <script>
-        window.OneSignalDeferred = window.OneSignalDeferred || [];
-        OneSignalDeferred.push(async function(OneSignal) {
-            await OneSignal.init({
-                appId: "ed0394bd-c7ad-488d-a461-4125ccbb5411",
-                //   appId: "dd52755f-15c1-4bac-9863-984174a3a0fc",
+    @if (request()->getHost() === 'sigho.ssulapaz.org')
+        <script src="https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js" defer></script>
+        <script>
+            window.OneSignalDeferred = window.OneSignalDeferred || [];
+            OneSignalDeferred.push(async function(OneSignal) {
+                await OneSignal.init({
+                    appId: "ed0394bd-c7ad-488d-a461-4125ccbb5411",
+                    //   appId: "dd52755f-15c1-4bac-9863-984174a3a0fc",
+                });
             });
-        });
-    </script>
+        </script>
+    @endif
 
     <script src="{{ asset('js/bloqueos.js') }}"></script>
     @parent

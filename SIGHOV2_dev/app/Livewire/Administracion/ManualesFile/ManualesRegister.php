@@ -35,7 +35,7 @@ class ManualesRegister extends Component
             'titulo'      => 'required|string|min:3|max:180',
             'version'     => 'required|string|max:30',
             'descripcion' => 'nullable|string|max:1000',
-            'archivo_pdf' => 'required|file|mimes:pdf|max:20480',
+            'archivo_pdf' => 'required|file|mimes:pdf|max:102400',
         ];
     }
 
@@ -48,7 +48,7 @@ class ManualesRegister extends Component
             'version.required'     => 'La versión es obligatoria (ej. 1.0).',
             'archivo_pdf.required' => 'Debe seleccionar un archivo PDF.',
             'archivo_pdf.mimes'    => 'Solo se permiten archivos en formato PDF.',
-            'archivo_pdf.max'      => 'El archivo PDF no debe superar los 20 MB.',
+            'archivo_pdf.max'      => 'El archivo PDF no debe superar los 100 MB.',
         ];
     }
 

@@ -97,7 +97,7 @@ unset($__errorArgs, $__bag); ?><!--[if ENDBLOCK]><![endif]-->
 
             <div class="col-lg-12 col-md-12 col-sm-12 mb-2">
                 <label for="archivoPdfManual" class="font-weight-bold">
-                    <i class="fas fa-file-pdf text-danger mr-1"></i> ARCHIVO PDF (MÁX. 20 MB): <span style="color:#cb4335;">*</span>
+                    <i class="fas fa-file-pdf text-danger mr-1"></i> ARCHIVO PDF (MÁX. 100 MB): <span style="color:#cb4335;">*</span>
                 </label>
                 <input type="file" id="archivoPdfManual" accept="application/pdf,.pdf"
                     class="form-control-file rounded p-2 <?php $__errorArgs = ['archivo_pdf'];

@@ -6,6 +6,7 @@ use Livewire\Component;
 use Livewire\WithPagination;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 use App\Models\Enfermeria\ViaParenteral;
 use App\Models\Enfermeria\RegistroInyeccion;
 use App\Models\Enfermeria\RegistroInyeccionMedicamento;
@@ -516,11 +517,9 @@ class InyectablesRegister extends Component
         $this->medicamentosRecetaSistema = [];
 
         try {
+            // 2. Buscar receta por número usando Eloquent ORM (nro_receta es integer en PostgreSQL)
             // 2. Buscar comparando solo los dígitos después de los ceros a la izquierda (ej: BD '01589' == '1589')
-            $receta = \App\Models\ConsultaExterna\Receta::whereRaw(
-                "LTRIM(TRIM(nro_receta::text), '0') = ?",
-                [(string) $termino]
-            )->first();
+            $receta = \App\Models\ConsultaExterna\Receta::where('nro_receta', (int) $termino)->first();
 
             if (!$receta) {
                 $this->dispatch('alertaError', mensaje: 'No se encontró ninguna receta con el número ingresado.');
@@ -643,6 +642,12 @@ class InyectablesRegister extends Component
             $this->medicamentosRecetaSistema = $inyectables;
 
         } catch (\Throwable $th) {
+            Log::error('Error al buscar receta del sistema en inyectables', [
+                'user_id'  => auth()->id(),
+                'busqueda' => $this->nroRecetaBusqueda,
+                'error'    => $th->getMessage(),
+                'file'     => $th->getFile() . ':' . $th->getLine(),
+            ]);
             $this->dispatch('alertaError', mensaje: 'Error al buscar receta: ' . $th->getMessage());
         }
     }
@@ -1034,6 +1039,15 @@ class InyectablesRegister extends Component
             $evento = $this->modoEdicion ? 'InyeccionActualizada' : 'InyeccionRegistrada';
             return redirect()->route('enfermeria.inyectables.index')->with('evento', $evento);
         } catch (\Throwable $th) {
+            Log::error('Error al registrar atención de inyección', [
+                'user_id'            => auth()->id(),
+                'id_persona'         => $this->idPersona,
+                'tipo_receta'        => $this->tipoReceta,
+                'modo_edicion'       => $this->modoEdicion,
+                'id_registro_editar' => $this->idRegistroEditar,
+                'error'              => $th->getMessage(),
+                'file'               => $th->getFile() . ':' . $th->getLine(),
+            ]);
             $this->dispatch('alertaError', mensaje: 'Error al registrar la atención: ' . $th->getMessage());
         }
     }
@@ -1164,17 +1178,17 @@ class InyectablesRegister extends Component
 
         $soloDigitos = ctype_digit($nroLimpio) ? ltrim($nroLimpio, '0') : null;
 
+        $variantes = [$nroLimpio];
+        if ($soloDigitos !== null && $soloDigitos !== '' && $soloDigitos !== $nroLimpio) {
+            $variantes[] = $soloDigitos;
+        }
+
         return RegistroInyeccion::where('estado', true)
             ->when($this->modoEdicion && $this->idRegistroEditar, function ($q) {
                 $q->where('id', '!=', $this->idRegistroEditar);
             })
-            ->whereHas('recetaManual', function ($q) use ($nroLimpio, $soloDigitos) {
-                $q->where(function ($sub) use ($nroLimpio, $soloDigitos) {
-                    $sub->whereRaw('LOWER(TRIM(numero_receta::text)) = LOWER(?)', [$nroLimpio]);
-                    if ($soloDigitos !== null && $soloDigitos !== '') {
-                        $sub->orWhereRaw("LTRIM(TRIM(numero_receta::text), '0') = ?", [$soloDigitos]);
-                    }
-                });
+            ->whereHas('recetaManual', function ($q) use ($variantes) {
+                $q->whereIn('numero_receta', $variantes);
             })
             ->exists();
     }

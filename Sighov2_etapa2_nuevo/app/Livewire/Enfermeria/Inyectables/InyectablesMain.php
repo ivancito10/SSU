@@ -5,6 +5,7 @@ namespace App\Livewire\Enfermeria\Inyectables;
 use App\Models\Enfermeria\RegistroInyeccion;
 use App\Exports\Enfermeria\InyeccionesExport;
 use App\Services\EnfermeriaNestService;
+use Illuminate\Support\Facades\Log;
 use Maatwebsite\Excel\Facades\Excel;
 use Livewire\Component;
 use Livewire\Attributes\On;
@@ -431,6 +432,12 @@ class InyectablesMain extends Component
                 $this->dispatch('estadoActualizado');
             }
         } catch (\Throwable $th) {
+            Log::error('Error al cambiar estado de inyección', [
+                'user_id'     => auth()->id(),
+                'id_registro' => $idRegistro,
+                'error'       => $th->getMessage(),
+                'file'        => $th->getFile() . ':' . $th->getLine(),
+            ]);
             $this->dispatch('errorActualizacion');
         }
     }

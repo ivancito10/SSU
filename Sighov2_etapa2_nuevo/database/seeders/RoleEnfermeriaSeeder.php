@@ -23,8 +23,17 @@ class RoleEnfermeriaSeeder extends Seeder
 
         $permisosEnfermeria = [
             'menu.enfermeria',
+            'menu.signos_vitales',
+            'menu.registrar_inyeccion',
             'registrar.enfermeria',
             'lista.agenda-enfermeria',
+            'reporte_excel.inyectables.enfermeria',
+            'registrar.inyectables.enfermeria',
+            'tabla.inyectables.enfermeria',
+            'ver.inyecciones',
+            'editar.inyecciones',
+            'anular.inyecciones',
+            'habilitar.inyecciones',
         ];
 
 
