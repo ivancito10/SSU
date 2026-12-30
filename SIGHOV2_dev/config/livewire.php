@@ -64,8 +64,8 @@ return [
     */
 
     'temporary_file_upload' => [
-        'disk' => 'local',  // Puedes cambiarlo según tu configuración, 's3' si usas almacenamiento en la nube
-        'rules' => ['required', 'file', 'max:102400'], // 50MB (51200 KB)
+        'disk' => 'local',
+        'rules' => ['required', 'file', 'max:122880'], // 120 MB
         'directory' => 'livewire-tmp',
         'middleware' => null,
         'preview_mimes' => [
@@ -73,7 +73,7 @@ return [
             'mov', 'avi', 'wmv', 'mp3', 'm4a',
             'jpg', 'jpeg', 'mpga', 'webp', 'wma', 'pdf', 'docx'
         ],
-        'max_upload_time' => 102400, // Aumentar a 10 minutos por seguridad
+        'max_upload_time' => 30,
         'cleanup' => true, 
     ],
 
