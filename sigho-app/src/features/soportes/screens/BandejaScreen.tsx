@@ -82,6 +82,7 @@ export const BandejaScreen = ({ navigation, route, onLogout, rolActivo, rolesDis
     const [cargandoConsultoriosManual, setCargandoConsultoriosManual] = useState(false);
     const [mostrarConsultoriosManual, setMostrarConsultoriosManual] = useState(true);
     const [selectorSedeManualVisible, setSelectorSedeManualVisible] = useState(false);
+    const [tipoAmbienteManual, setTipoAmbienteManual] = useState<'oficina' | 'consultorio'>('oficina');
     const [nombreUsuario, setNombreUsuario] = useState('');
     const mostrarMenuCuenta = rolesDisponibles.length > 0;
 
@@ -378,16 +379,29 @@ export const BandejaScreen = ({ navigation, route, onLogout, rolActivo, rolesDis
         void cargarConsultoriosManual(s.id);
     };
 
+    const cambiarTipoAmbienteManual = (tipo: 'oficina' | 'consultorio') => {
+        setTipoAmbienteManual(tipo);
+        if (tipo === 'oficina') {
+            setFormSoporteManual((actual) => ({ ...actual, consultorio: '' }));
+        } else {
+            setFormSoporteManual((actual) => ({ ...actual, oficina: '' }));
+            setMostrarConsultoriosManual(true);
+        }
+    };
+
     const guardarSoporteManual = async () => {
         const pisoLimpio = formSoporteManual.piso.trim();
         const oficinaLimpia = formSoporteManual.oficina.trim();
         const consultorioLimpio = formSoporteManual.consultorio.trim();
-        if (!formSoporteManual.solicitante_nombre.trim() || !pisoLimpio || !formSoporteManual.descripcion.trim()) {
-            setErrorSoporteManual('Completa el nombre de quien solicitó, el piso/sede y el problema.');
+        const ambienteLimpio = tipoAmbienteManual === 'oficina' ? oficinaLimpia : consultorioLimpio;
+        if (!formSoporteManual.solicitante_nombre.trim() || !pisoLimpio || !ambienteLimpio || !formSoporteManual.descripcion.trim()) {
+            setErrorSoporteManual(
+                `Completa el nombre de quien solicitó, el piso/sede, ${tipoAmbienteManual === 'oficina' ? 'la oficina' : 'el consultorio'} y el problema.`
+            );
             return;
         }
 
-        const oficinaEnvio = (oficinaLimpia || consultorioLimpio || pisoLimpio).slice(0, 100);
+        const oficinaEnvio = (tipoAmbienteManual === 'oficina' ? oficinaLimpia : consultorioLimpio).slice(0, 100);
 
         setGuardandoSoporteManual(true);
         setErrorSoporteManual('');
@@ -396,7 +410,7 @@ export const BandejaScreen = ({ navigation, route, onLogout, rolActivo, rolesDis
                 solicitante_nombre: formSoporteManual.solicitante_nombre.trim(),
                 oficina: oficinaEnvio,
                 piso: pisoLimpio,
-                consultorio: consultorioLimpio || undefined,
+                consultorio: tipoAmbienteManual === 'consultorio' ? consultorioLimpio : undefined,
                 descripcion: formSoporteManual.descripcion.trim(),
                 prioridad: formSoporteManual.prioridad,
             });
@@ -404,6 +418,7 @@ export const BandejaScreen = ({ navigation, route, onLogout, rolActivo, rolesDis
             setSelectorSedeManualVisible(false);
             setIdSedeManualSeleccionada(null);
             setConsultoriosManual([]);
+            setTipoAmbienteManual('oficina');
             setFormSoporteManual({ solicitante_nombre: '', sede: '', oficina: '', piso: '', consultorio: '', descripcion: '', prioridad: 'MEDIA' });
             setTabActivo('PENDIENTES');
             setFiltroKpi('EN_PROCESO');
@@ -685,74 +700,74 @@ export const BandejaScreen = ({ navigation, route, onLogout, rolActivo, rolesDis
 
     const renderCabecera = () => (
         <>
-        <View style={styles.topHeader}>
-            <View
-                style={[
-                    styles.topBarRow,
-                    esEscritorio && { maxWidth: 880, alignSelf: 'center' },
-                ]}
-            >
-                {/* Izquierda: [ ☰ ] + [ Logo SSU ] */}
-                <View style={styles.leftBarGroup}>
-                    {mostrarMenuCuenta && (
+            <View style={styles.topHeader}>
+                <View
+                    style={[
+                        styles.topBarRow,
+                        esEscritorio && { maxWidth: 880, alignSelf: 'center' },
+                    ]}
+                >
+                    {/* Izquierda: [ ☰ ] + [ Logo SSU ] */}
+                    <View style={styles.leftBarGroup}>
+                        {mostrarMenuCuenta && (
+                            <TouchableOpacity
+                                style={styles.iconActionBtn}
+                                onPress={() => setMenuLateralVisible(true)}
+                                activeOpacity={0.75}
+                            >
+                                <AppIcon name="menu" size={20} color="#ffffff" />
+                            </TouchableOpacity>
+                        )}
+
+                        <Image
+                            source={require('../../../../assets/7.png')}
+                            style={{
+                                width: esEscritorio ? 90 : 70,
+                                height: esEscritorio ? 36 : 28,
+                            }}
+                            resizeMode="contain"
+                        />
+                    </View>
+
+                    {/* Centro: Título limpio */}
+                    <Text style={styles.navBarTitle} numberOfLines={1}>
+                        Bandeja de Soportes
+                    </Text>
+
+                    {/* Derecha: Campana + Icono Salir */}
+                    <View style={styles.rightBarGroup}>
+                        <NotificacionesCampana
+                            buttonStyle={[
+                                styles.iconActionBtn,
+                                ticketsConInsistencia.length > 0 && { backgroundColor: '#ef4444' },
+                            ]}
+                            insistencias={ticketsConInsistencia.map((ticket) => {
+                                const id = Number(ticket.id_solicitud || ticket.id);
+                                return {
+                                    id,
+                                    titulo: `Ticket ${ticket.codigo_ticket || `#${id}`} — ${ticket.oficina || 'Soporte'}`,
+                                    mensaje: `El usuario requiere atención (${ticket.cantidad_resolicitudes} insistencia(s)).`,
+                                    detalle: ticket.ultima_resolicitud_motivo ? `Motivo: ${ticket.ultima_resolicitud_motivo}` : undefined,
+                                };
+                            })}
+                            onSeleccionarInsistencia={(id) => {
+                                const ticket = tickets.find((item) => Number(item.id_solicitud || item.id) === id);
+                                if (ticket) navigation.navigate('TicketDetalle', { ticket, rolUsuario });
+                            }}
+                            onSeleccionar={(notificacion) => onNotificacionSeleccionada?.(notificacion)}
+                        />
+
                         <TouchableOpacity
                             style={styles.iconActionBtn}
-                            onPress={() => setMenuLateralVisible(true)}
+                            onPress={manejarCerrarSesion}
                             activeOpacity={0.75}
                         >
-                            <AppIcon name="menu" size={20} color="#ffffff" />
+                            <AppIcon name="logout" size={19} color="#ffffff" />
                         </TouchableOpacity>
-                    )}
-
-                    <Image
-                        source={require('../../../../assets/7.png')}
-                        style={{
-                            width: esEscritorio ? 90 : 70,
-                            height: esEscritorio ? 36 : 28,
-                        }}
-                        resizeMode="contain"
-                    />
-                </View>
-
-                {/* Centro: Título limpio */}
-                <Text style={styles.navBarTitle} numberOfLines={1}>
-                    Bandeja de Soportes
-                </Text>
-
-                {/* Derecha: Campana + Icono Salir */}
-                <View style={styles.rightBarGroup}>
-                    <NotificacionesCampana
-                        buttonStyle={[
-                            styles.iconActionBtn,
-                            ticketsConInsistencia.length > 0 && { backgroundColor: '#ef4444' },
-                        ]}
-                        insistencias={ticketsConInsistencia.map((ticket) => {
-                            const id = Number(ticket.id_solicitud || ticket.id);
-                            return {
-                                id,
-                                titulo: `Ticket ${ticket.codigo_ticket || `#${id}`} — ${ticket.oficina || 'Soporte'}`,
-                                mensaje: `El usuario requiere atención (${ticket.cantidad_resolicitudes} insistencia(s)).`,
-                                detalle: ticket.ultima_resolicitud_motivo ? `Motivo: ${ticket.ultima_resolicitud_motivo}` : undefined,
-                            };
-                        })}
-                        onSeleccionarInsistencia={(id) => {
-                            const ticket = tickets.find((item) => Number(item.id_solicitud || item.id) === id);
-                            if (ticket) navigation.navigate('TicketDetalle', { ticket, rolUsuario });
-                        }}
-                        onSeleccionar={(notificacion) => onNotificacionSeleccionada?.(notificacion)}
-                    />
-
-                    <TouchableOpacity
-                        style={styles.iconActionBtn}
-                        onPress={manejarCerrarSesion}
-                        activeOpacity={0.75}
-                    >
-                        <AppIcon name="logout" size={19} color="#ffffff" />
-                    </TouchableOpacity>
+                    </View>
                 </View>
             </View>
-        </View>
-        <OndaInstitucional posicion="arriba" />
+            <OndaInstitucional posicion="arriba" />
         </>
     );
 
@@ -852,21 +867,21 @@ export const BandejaScreen = ({ navigation, route, onLogout, rolActivo, rolesDis
                         ? 'Soportes derivados por ti'
                         : filtroKpi === 'PENDIENTES'
                             ? rolUsuario === RolBandeja.OPERADOR ? 'Solicitudes pendientes de asignación' : 'Soportes pendientes de atención'
-                        : filtroKpi === 'ASIGNADAS'
-                            ? 'Soportes asignados a técnicos'
-                            : filtroKpi === 'EN_PROCESO'
-                                ? 'Soportes en proceso'
-                                : filtroKpi === 'TODOS'
-                                    ? 'Todas las solicitudes'
-                                    : tabActivo === 'PENDIENTES'
-                        ? rolUsuario === RolBandeja.OPERADOR
-                            ? 'Nuevos y pendientes de atención'
-                            : rolUsuario === RolBandeja.USUARIO
-                                ? 'Todas las solicitudes'
-                                : 'Soportes en proceso'
-                        : rolUsuario === RolBandeja.OPERADOR
-                            ? 'Últimos soportes finalizados y actas'
-                            : 'Historial de soportes concluidos'}
+                            : filtroKpi === 'ASIGNADAS'
+                                ? 'Soportes asignados a técnicos'
+                                : filtroKpi === 'EN_PROCESO'
+                                    ? 'Soportes en proceso'
+                                    : filtroKpi === 'TODOS'
+                                        ? 'Todas las solicitudes'
+                                        : tabActivo === 'PENDIENTES'
+                                            ? rolUsuario === RolBandeja.OPERADOR
+                                                ? 'Nuevos y pendientes de atención'
+                                                : rolUsuario === RolBandeja.USUARIO
+                                                    ? 'Todas las solicitudes'
+                                                    : 'Soportes en proceso'
+                                            : rolUsuario === RolBandeja.OPERADOR
+                                                ? 'Últimos soportes finalizados y actas'
+                                                : 'Historial de soportes concluidos'}
                 </Text>
 
                 {puedeExportarExcel && (
@@ -1232,107 +1247,160 @@ export const BandejaScreen = ({ navigation, route, onLogout, rolActivo, rolesDis
                                 </TouchableOpacity>
                             </View>
 
-                            <Text style={styles.manualFieldLabel}>
-                                Consultorio <Text style={styles.manualOptionalLabel}>(Opcional)</Text>
-                            </Text>
-                            <View style={styles.manualInputWithBtn}>
-                                <AppIcon name="pin" size={16} color="#52647A" />
-                                <TextInput
-                                    style={styles.manualInputInner}
-                                    value={formSoporteManual.consultorio}
-                                    onChangeText={(valor) => setFormSoporteManual((actual) => ({ ...actual, consultorio: valor }))}
-                                    placeholder="Ej: Consultorio 12, Sala A..."
-                                    placeholderTextColor="#94a3b8"
-                                    maxLength={100}
-                                />
-                                {Boolean(formSoporteManual.consultorio) && (
-                                    <TouchableOpacity
-                                        onPress={() => setFormSoporteManual((actual) => ({ ...actual, consultorio: '' }))}
-                                        hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-                                        style={{ padding: 4 }}
+                            <Text style={styles.manualFieldLabel}>Tipo de ambiente *</Text>
+                            <View style={styles.manualLocationToggleRow}>
+                                <TouchableOpacity
+                                    style={[
+                                        styles.manualLocationToggleBtn,
+                                        tipoAmbienteManual === 'oficina' && styles.manualLocationToggleBtnActive,
+                                    ]}
+                                    onPress={() => cambiarTipoAmbienteManual('oficina')}
+                                    disabled={guardandoSoporteManual}
+                                    activeOpacity={0.8}
+                                >
+                                    <AppIcon
+                                        name="document"
+                                        size={15}
+                                        color={tipoAmbienteManual === 'oficina' ? '#ffffff' : '#475569'}
+                                    />
+                                    <Text
+                                        style={[
+                                            styles.manualLocationToggleText,
+                                            tipoAmbienteManual === 'oficina' && styles.manualLocationToggleTextActive,
+                                        ]}
                                     >
-                                        <AppIcon name="close" size={14} color="#94a3b8" />
-                                    </TouchableOpacity>
-                                )}
+                                        Oficina
+                                    </Text>
+                                </TouchableOpacity>
+
+                                <TouchableOpacity
+                                    style={[
+                                        styles.manualLocationToggleBtn,
+                                        tipoAmbienteManual === 'consultorio' && styles.manualLocationToggleBtnActive,
+                                    ]}
+                                    onPress={() => cambiarTipoAmbienteManual('consultorio')}
+                                    disabled={guardandoSoporteManual}
+                                    activeOpacity={0.8}
+                                >
+                                    <AppIcon
+                                        name="pin"
+                                        size={15}
+                                        color={tipoAmbienteManual === 'consultorio' ? '#ffffff' : '#475569'}
+                                    />
+                                    <Text
+                                        style={[
+                                            styles.manualLocationToggleText,
+                                            tipoAmbienteManual === 'consultorio' && styles.manualLocationToggleTextActive,
+                                        ]}
+                                    >
+                                        Consultorio
+                                    </Text>
+                                </TouchableOpacity>
                             </View>
 
-                            {cargandoConsultoriosManual && (
-                                <View style={styles.manualConsultoriosLoading}>
-                                    <ActivityIndicator size="small" color="#1d5bbf" />
-                                    <Text style={styles.manualConsultoriosLoadingText}>Cargando consultorios del piso...</Text>
-                                </View>
-                            )}
+                            {tipoAmbienteManual === 'oficina' ? (
+                                <>
+                                    <Text style={styles.manualFieldLabel}>Oficina *</Text>
+                                    <View style={styles.manualInputWithBtn}>
+                                        <AppIcon name="document-text" size={16} color="#52647A" />
+                                        <TextInput
+                                            style={styles.manualInputInner}
+                                            value={formSoporteManual.oficina}
+                                            onChangeText={(valor) => setFormSoporteManual((actual) => ({ ...actual, oficina: valor }))}
+                                            placeholder="Ej: Contabilidad, RRHH, Plataforma..."
+                                            placeholderTextColor="#94a3b8"
+                                            maxLength={100}
+                                        />
+                                    </View>
+                                </>
+                            ) : (
+                                <>
+                                    <Text style={styles.manualFieldLabel}>Consultorio *</Text>
+                                    <View style={styles.manualInputWithBtn}>
+                                        <AppIcon name="pin" size={16} color="#52647A" />
+                                        <TextInput
+                                            style={styles.manualInputInner}
+                                            value={formSoporteManual.consultorio}
+                                            onChangeText={(valor) => setFormSoporteManual((actual) => ({ ...actual, consultorio: valor }))}
+                                            placeholder="Ej: Consultorio 12, Sala A..."
+                                            placeholderTextColor="#94a3b8"
+                                            maxLength={100}
+                                        />
+                                        {Boolean(formSoporteManual.consultorio) && (
+                                            <TouchableOpacity
+                                                onPress={() => setFormSoporteManual((actual) => ({ ...actual, consultorio: '' }))}
+                                                hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                                                style={{ padding: 4 }}
+                                            >
+                                                <AppIcon name="close" size={14} color="#94a3b8" />
+                                            </TouchableOpacity>
+                                        )}
+                                    </View>
 
-                            {Boolean(!cargandoConsultoriosManual && idSedeManualSeleccionada !== null && consultoriosManual.length > 0) && (
-                                <View style={styles.manualChipsBox}>
-                                    <TouchableOpacity
-                                        style={styles.manualChipsToggle}
-                                        onPress={() => setMostrarConsultoriosManual((v) => !v)}
-                                        activeOpacity={0.7}
-                                    >
-                                        <Text style={styles.manualChipsLabel}>
-                                            {mostrarConsultoriosManual
-                                                ? 'Consultorios sugeridos en este piso (toca para rellenar):'
-                                                : 'Mostrar consultorios para cambiar'}
-                                        </Text>
-                                        <Text style={styles.manualChipsToggleIcon}>{mostrarConsultoriosManual ? '▴' : '▾'}</Text>
-                                    </TouchableOpacity>
-                                    {mostrarConsultoriosManual && (
-                                        <View style={styles.manualChipsWrap}>
-                                            {consultoriosManual.map((c) => {
-                                                const nombreSugerido = `Consultorio ${c.numero_consultorio}`;
-                                                const activo = formSoporteManual.consultorio.trim().toLowerCase() === nombreSugerido.toLowerCase();
-                                                return (
-                                                    <TouchableOpacity
-                                                        key={c.id}
-                                                        style={[styles.manualChip, activo && styles.manualChipActive]}
-                                                        onPress={() => {
-                                                            if (activo) {
-                                                                setFormSoporteManual((actual) => ({ ...actual, consultorio: '' }));
-                                                                setMostrarConsultoriosManual(true);
-                                                            } else {
-                                                                setFormSoporteManual((actual) => ({ ...actual, consultorio: nombreSugerido }));
-                                                                setMostrarConsultoriosManual(false);
-                                                            }
-                                                        }}
-                                                        activeOpacity={0.75}
-                                                    >
-                                                        <AppIcon
-                                                            name={activo ? 'check' : 'pin'}
-                                                            size={12}
-                                                            color={activo ? '#ffffff' : '#1d5bbf'}
-                                                        />
-                                                        <Text style={[styles.manualChipText, activo && styles.manualChipTextActive]}>
-                                                            {nombreSugerido}
-                                                        </Text>
-                                                    </TouchableOpacity>
-                                                );
-                                            })}
+                                    {cargandoConsultoriosManual && (
+                                        <View style={styles.manualConsultoriosLoading}>
+                                            <ActivityIndicator size="small" color="#1d5bbf" />
+                                            <Text style={styles.manualConsultoriosLoadingText}>Cargando consultorios del piso...</Text>
                                         </View>
                                     )}
-                                </View>
-                            )}
 
-                            {Boolean(!cargandoConsultoriosManual && idSedeManualSeleccionada !== null && consultoriosManual.length === 0) && (
-                                <Text style={styles.manualSinConsultoriosNotice}>
-                                    Este piso no tiene consultorios registrados (solo oficinas administrativas)
-                                </Text>
-                            )}
+                                    {Boolean(!cargandoConsultoriosManual && idSedeManualSeleccionada !== null && consultoriosManual.length > 0) && (
+                                        <View style={styles.manualChipsBox}>
+                                            <TouchableOpacity
+                                                style={styles.manualChipsToggle}
+                                                onPress={() => setMostrarConsultoriosManual((v) => !v)}
+                                                activeOpacity={0.7}
+                                            >
+                                                <Text style={styles.manualChipsLabel}>
+                                                    {mostrarConsultoriosManual
+                                                        ? 'Consultorios sugeridos en este piso (toca para rellenar):'
+                                                        : 'Mostrar consultorios para cambiar'}
+                                                </Text>
+                                                <Text style={styles.manualChipsToggleIcon}>{mostrarConsultoriosManual ? '▴' : '▾'}</Text>
+                                            </TouchableOpacity>
+                                            {mostrarConsultoriosManual && (
+                                                <View style={styles.manualChipsWrap}>
+                                                    {consultoriosManual.map((c) => {
+                                                        const nombreSugerido = `Consultorio ${c.numero_consultorio}`;
+                                                        const activo = formSoporteManual.consultorio.trim().toLowerCase() === nombreSugerido.toLowerCase();
+                                                        return (
+                                                            <TouchableOpacity
+                                                                key={c.id}
+                                                                style={[styles.manualChip, activo && styles.manualChipActive]}
+                                                                onPress={() => {
+                                                                    if (activo) {
+                                                                        setFormSoporteManual((actual) => ({ ...actual, consultorio: '' }));
+                                                                        setMostrarConsultoriosManual(true);
+                                                                    } else {
+                                                                        setFormSoporteManual((actual) => ({ ...actual, consultorio: nombreSugerido }));
+                                                                        setMostrarConsultoriosManual(false);
+                                                                    }
+                                                                }}
+                                                                activeOpacity={0.75}
+                                                            >
+                                                                <AppIcon
+                                                                    name={activo ? 'check' : 'pin'}
+                                                                    size={12}
+                                                                    color={activo ? '#ffffff' : '#1d5bbf'}
+                                                                />
+                                                                <Text style={[styles.manualChipText, activo && styles.manualChipTextActive]}>
+                                                                    {nombreSugerido}
+                                                                </Text>
+                                                            </TouchableOpacity>
+                                                        );
+                                                    })}
+                                                </View>
+                                            )}
+                                        </View>
+                                    )}
 
-                            <Text style={styles.manualFieldLabel}>
-                                Oficina <Text style={styles.manualOptionalLabel}>(Opcional)</Text>
-                            </Text>
-                            <View style={styles.manualInputWithBtn}>
-                                <AppIcon name="document-text" size={16} color="#52647A" />
-                                <TextInput
-                                    style={styles.manualInputInner}
-                                    value={formSoporteManual.oficina}
-                                    onChangeText={(valor) => setFormSoporteManual((actual) => ({ ...actual, oficina: valor }))}
-                                    placeholder="Ej: Contabilidad, RRHH, Plataforma..."
-                                    placeholderTextColor="#94a3b8"
-                                    maxLength={100}
-                                />
-                            </View>
+                                    {Boolean(!cargandoConsultoriosManual && idSedeManualSeleccionada !== null && consultoriosManual.length === 0) && (
+                                        <Text style={styles.manualSinConsultoriosNotice}>
+                                            Este piso no tiene consultorios registrados (solo oficinas administrativas)
+                                        </Text>
+                                    )}
+                                </>
+                            )}
 
                             <Text style={styles.manualFieldLabel}>Problema reportado *</Text>
                             <TextInput
@@ -1620,62 +1688,62 @@ export const BandejaScreen = ({ navigation, route, onLogout, rolActivo, rolesDis
 
             {/* MODAL AVISO DE SOPORTE CONCLUIDO PARA CALIFICAR (USUARIO) */}
             {pantallaEnfocada && rolUsuario === RolBandeja.USUARIO && ticketConcluidoModal !== null && (
-            <Modal
-                visible
-                transparent
-                animationType="fade"
-                onRequestClose={cerrarModalConcluido}
-            >
-                <View style={styles.manualModalBackdrop}>
-                    <View style={[styles.calendarModalCard, { maxWidth: 440 }]}>
-                        <View style={styles.manualModalHeader}>
-                            <View style={{ flexDirection: 'row', alignItems: 'center', flex: 1 }}>
-                                <View style={{
-                                    width: 40,
-                                    height: 40,
-                                    borderRadius: 20,
-                                    backgroundColor: '#dcfce7',
-                                    alignItems: 'center',
-                                    justifyContent: 'center',
-                                    marginRight: 12,
-                                }}>
-                                    <AppIcon name="check" size={20} color="#15803d" />
+                <Modal
+                    visible
+                    transparent
+                    animationType="fade"
+                    onRequestClose={cerrarModalConcluido}
+                >
+                    <View style={styles.manualModalBackdrop}>
+                        <View style={[styles.calendarModalCard, { maxWidth: 440 }]}>
+                            <View style={styles.manualModalHeader}>
+                                <View style={{ flexDirection: 'row', alignItems: 'center', flex: 1 }}>
+                                    <View style={{
+                                        width: 40,
+                                        height: 40,
+                                        borderRadius: 20,
+                                        backgroundColor: '#dcfce7',
+                                        alignItems: 'center',
+                                        justifyContent: 'center',
+                                        marginRight: 12,
+                                    }}>
+                                        <AppIcon name="check" size={20} color="#15803d" />
+                                    </View>
+                                    <View style={{ flex: 1 }}>
+                                        <Text style={styles.manualModalTitle}>Soporte concluido</Text>
+                                        <Text style={styles.manualModalSubtitle}>
+                                            Ticket {ticketConcluidoModal?.codigo_ticket || `#${ticketConcluidoModal?.id_solicitud || ticketConcluidoModal?.id || ''}`}
+                                        </Text>
+                                    </View>
                                 </View>
-                                <View style={{ flex: 1 }}>
-                                    <Text style={styles.manualModalTitle}>Soporte concluido</Text>
-                                    <Text style={styles.manualModalSubtitle}>
-                                        Ticket {ticketConcluidoModal?.codigo_ticket || `#${ticketConcluidoModal?.id_solicitud || ticketConcluidoModal?.id || ''}`}
-                                    </Text>
-                                </View>
+                                <TouchableOpacity onPress={cerrarModalConcluido} style={styles.manualCloseButton}>
+                                    <AppIcon name="close" size={17} color="#475569" />
+                                </TouchableOpacity>
                             </View>
-                            <TouchableOpacity onPress={cerrarModalConcluido} style={styles.manualCloseButton}>
-                                <AppIcon name="close" size={17} color="#475569" />
-                            </TouchableOpacity>
-                        </View>
 
-                        <Text style={{ color: '#334155', fontSize: 14, lineHeight: 21, marginBottom: 18 }}>
-                            Tu soporte ha sido concluido por el equipo técnico. Puedes ingresar al ticket finalizado para calificar la atención recibida.
-                        </Text>
+                            <Text style={{ color: '#334155', fontSize: 14, lineHeight: 21, marginBottom: 18 }}>
+                                Tu soporte ha sido concluido por el equipo técnico. Puedes ingresar al ticket finalizado para calificar la atención recibida.
+                            </Text>
 
-                        <View style={styles.calendarFooterRow}>
-                            <TouchableOpacity
-                                style={styles.manualCancelButton}
-                                onPress={cerrarModalConcluido}
-                                activeOpacity={0.8}
-                            >
-                                <Text style={styles.manualCancelText}>Cancelar</Text>
-                            </TouchableOpacity>
-                            <TouchableOpacity
-                                style={styles.manualSaveButton}
-                                onPress={irACalificarTicketConcluido}
-                                activeOpacity={0.82}
-                            >
-                                <Text style={styles.manualSaveText}>Ir a calificar</Text>
-                            </TouchableOpacity>
+                            <View style={styles.calendarFooterRow}>
+                                <TouchableOpacity
+                                    style={styles.manualCancelButton}
+                                    onPress={cerrarModalConcluido}
+                                    activeOpacity={0.8}
+                                >
+                                    <Text style={styles.manualCancelText}>Cancelar</Text>
+                                </TouchableOpacity>
+                                <TouchableOpacity
+                                    style={styles.manualSaveButton}
+                                    onPress={irACalificarTicketConcluido}
+                                    activeOpacity={0.82}
+                                >
+                                    <Text style={styles.manualSaveText}>Ir a calificar</Text>
+                                </TouchableOpacity>
+                            </View>
                         </View>
                     </View>
-                </View>
-            </Modal>
+                </Modal>
             )}
 
             {/* MENÚ LATERAL PARA CAMBIAR ENTRE ROLES */}
@@ -1820,6 +1888,40 @@ const styles = StyleSheet.create({
     manualModalSubtitle: { color: '#52647A', fontSize: 12, lineHeight: 17, marginTop: 3 },
     manualCloseButton: { width: 34, height: 34, borderRadius: 17, backgroundColor: '#f1f5f9', alignItems: 'center', justifyContent: 'center' },
     manualFieldLabel: { color: '#334155', fontSize: 12, fontWeight: '700', marginTop: 10, marginBottom: 5 },
+    manualLocationToggleRow: {
+        flexDirection: 'row',
+        backgroundColor: '#f1f5f9',
+        borderRadius: 12,
+        padding: 4,
+        gap: 6,
+    },
+    manualLocationToggleBtn: {
+        flex: 1,
+        flexDirection: 'row',
+        alignItems: 'center',
+        justifyContent: 'center',
+        gap: 6,
+        paddingVertical: 10,
+        borderRadius: 9,
+        backgroundColor: 'transparent',
+    },
+    manualLocationToggleBtnActive: {
+        backgroundColor: '#B8324B',
+        elevation: 2,
+        shadowColor: '#B8324B',
+        shadowOffset: { width: 0, height: 2 },
+        shadowOpacity: 0.22,
+        shadowRadius: 4,
+    },
+    manualLocationToggleText: {
+        fontSize: 13.5,
+        fontWeight: '600',
+        color: '#475569',
+    },
+    manualLocationToggleTextActive: {
+        color: '#ffffff',
+        fontWeight: '700',
+    },
     manualOptionalLabel: { color: '#94a3b8', fontWeight: '500' },
     manualInputWithBtn: {
         flexDirection: 'row',
